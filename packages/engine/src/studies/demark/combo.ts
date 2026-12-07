@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { bool, choice, int, num } from '../../core/params';
-import type { SeriesCtx, StudyDef, StudyStatus, Writer } from '../../core/types';
+import type { SeriesCtx, StudyDef, StudyStatus, StyleGroupSpec, Writer } from '../../core/types';
 import {
   type Countdown,
   type SetupInfo,
@@ -136,11 +136,20 @@ function showCount(cfg: ComboCfg, side: Side, s: Sg, j: number, n: number, w: Wr
   if (!cfg.showCountdown) return;
   const N = cfg.countdownLength;
   const color = s > 0 ? 'info' : 'warn';
-  if (n >= N) w.marker({ i: j, text: String(N), pos: markerPos(s), color, row: cfg.markerRow, size: 3, style: 'boxed', tooltip: `Combo ${s > 0 ? 'buy' : 'sell'} ${N}`, signal: 'countdown' });
-  else w.marker({ i: j, text: String(n), pos: markerPos(s), color, row: cfg.markerRow, size: 1 });
+  const group = s > 0 ? 'buy-cd' : 'sell-cd';
+  if (n >= N) w.marker({ i: j, text: String(N), pos: markerPos(s), color, row: cfg.markerRow, size: 3, style: 'boxed', tooltip: `Combo ${s > 0 ? 'buy' : 'sell'} ${N}`, signal: 'countdown', group });
+  else w.marker({ i: j, text: String(n), pos: markerPos(s), color, row: cfg.markerRow, size: 1, group });
 }
 
 const STEPS = [newSetupStep(), newSetupStep()];
+
+/** Style tab sections for the Combo labels */
+export const COMBO_STYLE_GROUPS: StyleGroupSpec[] = [
+  { id: 'buy-setup', title: 'Buy setup', kind: 'text' },
+  { id: 'sell-setup', title: 'Sell setup', kind: 'text' },
+  { id: 'buy-cd', title: 'Buy Combo countdown', kind: 'text' },
+  { id: 'sell-cd', title: 'Sell Combo countdown', kind: 'text' },
+];
 
 export function comboStep(cfg: ComboCfg, st: ComboState, x: SeriesCtx, w: Writer, i: number, P = 'COMBO'): void {
   const steps = STEPS;
@@ -152,7 +161,7 @@ export function comboStep(cfg: ComboCfg, st: ComboState, x: SeriesCtx, w: Writer
     const step = steps[k];
     const name = s > 0 ? 'BUY' : 'SELL';
     if (cfg.showSetup && side.su.count > 0 && side.su.count <= cfg.setupLength)
-      w.marker({ i, text: String(side.su.count), pos: markerPos(s), color: s > 0 ? 'bull' : 'bear', row: 0, size: side.su.count === cfg.setupLength ? 2 : 1 });
+      w.marker({ i, text: String(side.su.count), pos: markerPos(s), color: s > 0 ? 'bull' : 'bear', row: 0, size: side.su.count === cfg.setupLength ? 2 : 1, group: s > 0 ? 'buy-setup' : 'sell-setup' });
 
     if (side.cds.length) {
       const opp = cfg.cancelOnOppositeSetup && steps[1 - k].completed !== null;
@@ -241,6 +250,7 @@ export const combo: StudyDef<ComboCfg, ComboState> = {
     { key: 'v2From', note: 'VERIFY_LOG: version 2 threshold' },
   ],
   outputs: () => [{ kind: 'data', id: 'combo', title: 'Combo countdown (+sell / −buy)' }],
+  styleGroups: COMBO_STYLE_GROUPS,
   signals: [
     { id: 'COMBO_BUY_13', dir: 'bull', description: 'Combo buy countdown 13' },
     { id: 'COMBO_SELL_13', dir: 'bear', description: 'Combo sell countdown 13' },

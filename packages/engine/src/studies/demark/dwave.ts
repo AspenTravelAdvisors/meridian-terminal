@@ -322,6 +322,11 @@ export const dwave: StudyDef<DWaveCfg, DWaveState> = {
     { key: 'direction', note: 'INDICATORS §3 sequences shown' },
   ],
   outputs: () => [{ kind: 'data', id: 'wave', title: 'Wave phase (+up / −down)' }],
+  styleGroups: [
+    { id: 'up-wave', title: 'Up wave', kind: 'path' },
+    { id: 'down-wave', title: 'Down wave', kind: 'path' },
+    { id: 'fib', title: 'Fibonacci guides', kind: 'line' },
+  ],
   signals: [
     { id: 'DWAVE_1_START', dir: 'bull', description: 'Up-sequence wave 1 begins' },
     { id: 'DWAVE_3_START', dir: 'bull', description: 'Up-sequence wave 3 begins' },
@@ -350,18 +355,19 @@ export const dwave: StudyDef<DWaveCfg, DWaveState> = {
       const s: Sg = k === 0 ? 1 : -1;
       // up sequence red, down sequence green (Brian, 2026-11-04)
       const waveColor: Color = k === 0 ? 'bear' : 'bull';
-      for (const done of q.done) g.pivots!.push(...done.map((p) => ({ ...p, locked: true, color: waveColor })));
-      if (q.phase >= 1) g.pivots!.push(...pivots(q, s).map((p) => ({ ...p, color: waveColor })));
+      const group = k === 0 ? 'up-wave' : 'down-wave';
+      for (const done of q.done) g.pivots!.push(...done.map((p) => ({ ...p, locked: true, color: waveColor, group })));
+      if (q.phase >= 1) g.pivots!.push(...pivots(q, s).map((p) => ({ ...p, color: waveColor, group })));
       if (cfg.showFib && q.phase >= 2 && q.o.i >= 0 && q.w1.i >= 0) {
         const L1 = q.w1.p - q.o.p;
         const end = Math.max(q.w1.i, q.w2.i, q.w3.i, q.w4.i) + 30;
         const color = k === 0 ? 'bull' : 'bear';
-        g.segments!.push({ i1: q.w1.i, p1: s * (q.w1.p - cfg.fibRetrace * L1), i2: end, p2: s * (q.w1.p - cfg.fibRetrace * L1), color: 'muted', style: 'dotted', label: `W2 ${cfg.fibRetrace}` });
+        g.segments!.push({ i1: q.w1.i, p1: s * (q.w1.p - cfg.fibRetrace * L1), i2: end, p2: s * (q.w1.p - cfg.fibRetrace * L1), color: 'muted', style: 'dotted', label: `W2 ${cfg.fibRetrace}`, group: 'fib' });
         if (q.w2.i >= 0) {
           const t3 = q.w2.p + cfg.fibW3 * L1;
           const t5 = q.w2.p + cfg.fibW5 * L1;
-          g.segments!.push({ i1: q.w2.i, p1: s * t3, i2: end, p2: s * t3, color, style: 'dotted', label: `W3 ${cfg.fibW3}×` });
-          if (q.phase >= 4) g.segments!.push({ i1: q.w4.i >= 0 ? q.w4.i : q.w2.i, p1: s * t5, i2: end, p2: s * t5, color, style: 'dotted', label: `W5 ${cfg.fibW5}×` });
+          g.segments!.push({ i1: q.w2.i, p1: s * t3, i2: end, p2: s * t3, color, style: 'dotted', label: `W3 ${cfg.fibW3}×`, group: 'fib' });
+          if (q.phase >= 4) g.segments!.push({ i1: q.w4.i >= 0 ? q.w4.i : q.w2.i, p1: s * t5, i2: end, p2: s * t5, color, style: 'dotted', label: `W5 ${cfg.fibW5}×`, group: 'fib' });
         }
       }
     }

@@ -108,6 +108,12 @@ export interface LabelsOutput {
   mutedAbove?: number;
   size?: 1 | 2 | 3;
   /**
+   * Style groups (StudyDef.styleGroups) whose settings draw this column's above-bar (+) and below-bar (−) labels, so
+   * one "Buy setup" style covers the 1–8 counts in the column and the 9 drawn as a marker.
+   */
+  posGroup?: string;
+  negGroup?: string;
+  /**
    * Display-only: the chart hides the labels of a run whose `count` column (a data output id) ended before reaching
    * ±`length`, keeping the run still open. The column itself is unchanged, so this cannot look ahead.
    */
@@ -147,6 +153,8 @@ export interface Marker {
    * countdown, or a deferred perfection
    */
   signal?: 'setup' | 'countdown' | 'perfection';
+  /** style group (StudyDef.styleGroups id) the user styles this label with; ungrouped labels are styled by colour */
+  group?: string;
 }
 
 export interface SignalEvent {
@@ -169,6 +177,8 @@ export interface Pivot {
   first?: { i: number; price: number };
   /** per-pivot colour (overrides `Geometry.polylineColor`), e.g. D-Wave colours its up and down sequences apart */
   color?: Color;
+  /** style group of the path this pivot belongs to (see Marker.group) */
+  group?: string;
 }
 
 export interface Segment {
@@ -184,6 +194,8 @@ export interface Segment {
   extend?: boolean;
   /** where the label sits: past the segment's end (default) or above its start */
   labelAt?: 'start' | 'end';
+  /** style group (see Marker.group) */
+  group?: string;
 }
 
 /**
@@ -219,7 +231,7 @@ export interface Geometry {
   /** volume profiles (per session or a fixed range) drawn as horizontal histograms */
   profiles?: VolumeProfile[];
   /** time markers that may lie in the future (index > last bar) */
-  timeMarks?: { i: number; label: string; color?: Color }[];
+  timeMarks?: { i: number; label: string; color?: Color; group?: string }[];
   /** forecast fans drawn past the last bar */
   fans?: Fan[];
   /** illustrative candles past the last bar */
@@ -234,6 +246,17 @@ export interface VolumeProfile {
   vah: number;
   val: number;
   total: number;
+}
+
+/**
+ * A named set of drawn elements the user styles together in the study's Style tab (e.g. D-Wave "Up wave"). Markers,
+ * pivots, segments and time marks name their set in `group`; anything without one is styled by its colour instead.
+ */
+export interface StyleGroupSpec {
+  id: string;
+  title: string;
+  /** decides the controls: text → colour + font size; line → colour + width + line style; path → both */
+  kind: 'text' | 'line' | 'path' | 'time';
 }
 
 export interface InspectRow {
@@ -290,6 +313,8 @@ export interface StudyDef<Cfg extends object = Record<string, unknown>, S = unkn
   verify?: { key: string; note: string }[];
   outputs(cfg: Cfg): OutputSpec[];
   signals?: SignalSpec[];
+  /** named style groups for the study's markers and geometry (Style tab sections), in display order */
+  styleGroups?: StyleGroupSpec[] | ((cfg: Cfg) => StyleGroupSpec[]);
   /** true when outputs depend on the ORDER of intrabar ticks (live data can legitimately differ from history) */
   intrabar?: boolean;
   /** auxiliary series this study needs, e.g. ['benchmark'] */

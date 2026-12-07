@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { bool, choice, int } from '../../core/params';
-import type { SeriesCtx, StudyDef, StudyStatus, Writer } from '../../core/types';
+import type { SeriesCtx, StudyDef, StudyStatus, StyleGroupSpec, Writer } from '../../core/types';
 import {
   type Countdown,
   type SetupInfo,
@@ -141,6 +141,15 @@ const LBL_CD = 9;
 const STEPS = [newSetupStep(), newSetupStep()];
 const RISK_KEYS = ['risk', 'cdRisk'] as const;
 const DEFAULT_EMIT = { markers: true, prefix: 'SEQ', row: 0 };
+/** Style tab sections: each side's setup and countdown labels, plus the cancel (×) and recycle (R) marks */
+export const SEQ_STYLE_GROUPS: StyleGroupSpec[] = [
+  { id: 'buy-setup', title: 'Buy setup', kind: 'text' },
+  { id: 'sell-setup', title: 'Sell setup', kind: 'text' },
+  { id: 'buy-cd', title: 'Buy countdown', kind: 'text' },
+  { id: 'sell-cd', title: 'Sell countdown', kind: 'text' },
+  { id: 'cd-cancel', title: 'Countdown cancelled (×)', kind: 'text' },
+  { id: 'cd-recycle', title: 'Countdown recycled (R)', kind: 'text' },
+];
 
 const cdCond = (cfg: SequentialCfg, x: SeriesCtx, s: Sg, i: number): boolean =>
   i >= 2 && (cfg.countdownMode === 'standard' ? mC(x, s, i) <= mL(x, s, i - 2) : mL(x, s, i) <= mL(x, s, i - 2));
@@ -195,7 +204,7 @@ export function sequentialStep(
     if (Number.isFinite(side.su.perfThr) && mL(x, s, i) <= side.su.perfThr) {
       side.su.perfThr = NaN;
       w.signal(`${P}_${name}_SETUP_PERFECTED`, dir, x.c[i], 'deferred');
-      if (emit.markers && cfg.showSetup) w.marker({ i, text: 'P', pos, color: s > 0 ? 'bull' : 'bear', row: emit.row + 2, size: 1, tooltip: 'Deferred perfection', signal: 'perfection' });
+      if (emit.markers && cfg.showSetup) w.marker({ i, text: 'P', pos, color: s > 0 ? 'bull' : 'bear', row: emit.row + 2, size: 1, tooltip: 'Deferred perfection', signal: 'perfection', group: s > 0 ? 'buy-setup' : 'sell-setup' });
     }
 
     const done = step.completed;
@@ -216,6 +225,7 @@ export function sequentialStep(
           style: done.perfected ? 'solid' : 'hollow',
           tooltip: `${s > 0 ? 'Buy' : 'Sell'} setup ${done.perfected ? 'perfected' : 'not yet perfected'} · TDST ${f(s * done.tdst)}`,
           signal: 'setup',
+          group: s > 0 ? 'buy-setup' : 'sell-setup',
         });
       side.tdst = done.tdst;
       side.tdstAbove = mC(x, s, i) > done.tdst;
@@ -239,7 +249,7 @@ export function sequentialStep(
       }
       if (w.inspecting) w.inspect(`${name} countdown cancel (opp. setup / TDST)`, cancelled !== '', cancelled || undefined);
       if (cancelled && emit.markers && cfg.showCountdown)
-        w.marker({ i, text: '×', pos, color: 'muted', row: emit.row + 1, size: 1, tooltip: `Countdown cancelled: ${cancelled}` });
+        w.marker({ i, text: '×', pos, color: 'muted', row: emit.row + 1, size: 1, tooltip: `Countdown cancelled: ${cancelled}`, group: 'cd-cancel' });
       side.cd = pruneCountdowns(side.cds, side.cd);
     }
 
@@ -251,7 +261,7 @@ export function sequentialStep(
       if (newest && shouldRecycle(cfg, newest, done)) {
         startCountdown(newest, done, i);
         w.signal(`${P}_${name}_CD_RECYCLE`, 'neutral', x.c[i]);
-        if (emit.markers && cfg.showCountdown) w.marker({ i, text: 'R', pos, color: 'warn', row: emit.row + 1, size: 1, tooltip: 'Countdown recycled' });
+        if (emit.markers && cfg.showCountdown) w.marker({ i, text: 'R', pos, color: 'warn', row: emit.row + 1, size: 1, tooltip: 'Countdown recycled', group: 'cd-recycle' });
       } else if (!newest || cfg.concurrentCountdowns) {
         if (cfg.requireIntersection && !done.intersect) {
           side.pendIx = done;
@@ -276,7 +286,7 @@ export function sequentialStep(
       for (const cd of side.cds) if (cd !== target && cd.setupI1 === last.i1) cd.active = false;
       startCountdown(target, last, i);
       w.signal(`${P}_${name}_CD_RECYCLE`, 'neutral', x.c[i], `setup reached ${cfg.recycleSetupCount}`);
-      if (emit.markers && cfg.showCountdown) w.marker({ i, text: 'R', pos, color: 'warn', row: emit.row + 1, size: 1, tooltip: `Countdown recycled: setup reached ${cfg.recycleSetupCount}` });
+      if (emit.markers && cfg.showCountdown) w.marker({ i, text: 'R', pos, color: 'warn', row: emit.row + 1, size: 1, tooltip: `Countdown recycled: setup reached ${cfg.recycleSetupCount}`, group: 'cd-recycle' });
     }
 
     // ── Countdown counting ───────────────────────────────────────────────
@@ -332,11 +342,12 @@ export function sequentialStep(
             style: 'boxed',
             tooltip: `${s > 0 ? 'Buy' : 'Sell'} countdown ${N} · risk ${f(s * side.cdRisk)}`,
             signal: 'countdown',
+            group: s > 0 ? 'buy-cd' : 'sell-cd',
           });
       } else if (shown > 0) {
         if (emit.markers && cfg.showCountdown) w.line(LBL_CD, -s * shown);
       } else if (deferred && emit.markers && cfg.showCountdown)
-        w.marker({ i, text: '+', pos, color: s > 0 ? 'bullAlt' : 'bearAlt', row: emit.row + 1, size: 1, tooltip: deferred });
+        w.marker({ i, text: '+', pos, color: s > 0 ? 'bullAlt' : 'bearAlt', row: emit.row + 1, size: 1, tooltip: deferred, group: s > 0 ? 'buy-cd' : 'sell-cd' });
       side.cd = pruneCountdowns(side.cds, side.cd);
     }
 
@@ -462,11 +473,14 @@ export const sequential: StudyDef<SequentialCfg, SequentialState> = {
       row: 0,
       posColor: 'bear',
       negColor: 'bull',
+      posGroup: 'sell-setup',
+      negGroup: 'buy-setup',
       mutedAbove: 9,
       ...(cfg.showFailedSetups ? {} : { hideFailedRuns: { count: 'setup', length: cfg.setupLength } }),
     },
-    { kind: 'labels', id: 'cd_lbl', title: 'Countdown counts', row: 1, posColor: 'bearAlt', negColor: 'bullAlt' },
+    { kind: 'labels', id: 'cd_lbl', title: 'Countdown counts', row: 1, posColor: 'bearAlt', negColor: 'bullAlt', posGroup: 'sell-cd', negGroup: 'buy-cd' },
   ],
+  styleGroups: SEQ_STYLE_GROUPS,
   signals: [
     { id: 'SEQ_BUY_SETUP_9', dir: 'bull', description: 'Buy setup completed (bar 9 close)' },
     { id: 'SEQ_SELL_SETUP_9', dir: 'bear', description: 'Sell setup completed (bar 9 close)' },
