@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type Bar, computeStudy, defaultsOf, resolveConfig, sequential } from '../src';
-import { arbBars, barsFromCloses } from './helpers';
+import { arbBars, barsFromCloses, randomWalk } from './helpers';
 
 const DEF = defaultsOf(sequential);
 
@@ -129,41 +129,54 @@ function oracle(bars: Bar[]) {
     return { size: hi - lo, tdst: isBuy ? hi : lo };
   };
   type Cd = { active: boolean; count: number; cd8: number; tdst: number; size: number; from: number };
-  const cds: Record<'b' | 's', Cd> = {
-    b: { active: false, count: 0, cd8: NaN, tdst: NaN, size: NaN, from: -1 },
-    s: { active: false, count: 0, cd8: NaN, tdst: NaN, size: NaN, from: -1 },
-  };
+  // every running countdown per side, oldest first: a same-direction setup that does not recycle the newest one starts
+  // its own countdown alongside it (concurrent countdowns, VERIFY_LOG note 8); at most 6 per side
+  const cds: Record<'b' | 's', Cd[]> = { b: [], s: [] };
+  const fresh = (info: { size: number; tdst: number }, from: number): Cd => ({ active: true, count: 0, cd8: NaN, tdst: info.tdst, size: info.size, from });
   const thirteens: { i: number; side: 'b' | 's' }[] = [];
   for (let i = 0; i < n; i++) {
     const bDone = buy[i] === 9;
     const sDone = sell[i] === 9;
     for (const side of ['b', 's'] as const) {
       const isBuy = side === 'b';
-      const cd = cds[side];
       const done = isBuy ? bDone : sDone;
       const oppDone = isBuy ? sDone : bDone;
       // cancel: opposite setup, or the whole bar beyond TDST (buy: true low above TDST resistance)
-      if (cd.active && (oppDone || (isBuy ? TL(i) > cd.tdst : TH(i) < cd.tdst))) cd.active = false;
+      for (const cd of cds[side]) if (oppDone || (isBuy ? TL(i) > cd.tdst : TH(i) < cd.tdst)) cd.active = false;
+      cds[side] = cds[side].filter((cd) => cd.active);
+      const list = cds[side];
+      const newest = list[list.length - 1];
       const count = isBuy ? buy[i] : sell[i];
       if (done) {
         const info = setupInfo(i, isBuy);
-        // recycle when the new setup is 100%–200% the size of the one that started the countdown
-        if (!cd.active || (info.size >= cd.size && info.size <= 2 * cd.size)) {
-          Object.assign(cd, { active: true, count: 0, cd8: NaN, tdst: info.tdst, size: info.size, from: i - 8 });
+        // recycle the newest countdown when the new setup is 100%–200% the size of the one that started it
+        if (newest && info.size >= newest.size && info.size <= 2 * newest.size) Object.assign(newest, fresh(info, i - 8));
+        else {
+          list.push(fresh(info, i - 8));
+          if (list.length > 6) list.shift();
         }
-      } else if (cd.active && count === 22 && i - 21 !== cd.from) {
-        // recycle when a LATER same-direction setup reaches 22
-        const info = setupInfo(i - 13, isBuy);
-        Object.assign(cd, { active: true, count: 0, cd8: NaN, tdst: info.tdst, size: info.size, from: i - 21 });
+      } else if (count === 22) {
+        // a LATER same-direction setup reaching 22 recycles an older countdown; its own countdown gives way
+        const target = list.find((cd) => cd.from !== i - 21);
+        if (target) {
+          for (const cd of list) if (cd !== target && cd.from === i - 21) cd.active = false;
+          Object.assign(target, fresh(setupInfo(i - 13, isBuy), i - 21));
+          cds[side] = list.filter((cd) => cd.active);
+        }
       }
-      if (cd.active && i >= 2 && (isBuy ? C[i] <= L[i - 2] : C[i] >= H[i - 2])) {
-        if (cd.count < 12) {
-          cd.count++;
-          if (cd.count === 8) cd.cd8 = C[i];
-        } else if (isBuy ? L[i] <= cd.cd8 : H[i] >= cd.cd8) {
-          cd.active = false;
-          thirteens.push({ i, side });
+      if (i >= 2 && (isBuy ? C[i] <= L[i - 2] : C[i] >= H[i - 2])) {
+        let hit = false;
+        for (const cd of cds[side]) {
+          if (cd.count < 12) {
+            cd.count++;
+            if (cd.count === 8) cd.cd8 = C[i];
+          } else if (isBuy ? L[i] <= cd.cd8 : H[i] >= cd.cd8) {
+            cd.active = false;
+            hit = true;
+          }
         }
+        if (hit) thirteens.push({ i, side });
+        cds[side] = cds[side].filter((cd) => cd.active);
       }
     }
   }
@@ -190,5 +203,24 @@ describe('DeMark-style Sequential — matches the independent oracle on random d
       }),
       { numRuns: 300 },
     );
+  });
+});
+
+describe('DeMark-style Sequential — concurrent countdowns (VERIFY_LOG note 8)', () => {
+  it('matches the oracle on long random walks, where overlapping same-direction countdowns are common', () => {
+    let overlapped = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const bars = randomWalk(600, seed);
+      const r = computeStudy(sequential, DEF, bars);
+      const got = r.signals
+        .filter((s) => s.id === 'SEQ_BUY_CD_13' || s.id === 'SEQ_SELL_CD_13')
+        .map((s) => `${s.i}${s.id === 'SEQ_BUY_CD_13' ? 'b' : 's'}`)
+        .sort();
+      expect(got).toEqual(oracle(bars).thirteens.map((t) => `${t.i}${t.side}`).sort());
+      const single = computeStudy(sequential, resolveConfig(sequential, { concurrentCountdowns: false }), bars);
+      if (single.signals.filter((s) => s.id.endsWith('_CD_13')).length !== got.length) overlapped++;
+    }
+    // the walks must exercise the rule, or this test proves nothing
+    expect(overlapped).toBeGreaterThan(5);
   });
 });

@@ -61,9 +61,42 @@ describe('DeMark-style Combo', () => {
     const b = barsFromCloses(closes);
     const last = b[b.length - 1];
     b.push({ t: last.t + 86_400_000, o: last.c, h: last.c + 0.2, l: last.l + 0.3, c: last.c - 0.1, v: 1 });
-    const strict = computeStudy(combo, defaultsOf(combo), b);
+    const strict = computeStudy(combo, resolveConfig(combo, { comboVersion: 'strict' }), b);
     const v2 = computeStudy(combo, resolveConfig(combo, { comboVersion: 'v2' }), b);
     expect(Math.abs(v2.lines.combo[19])).toBe(Math.abs(strict.lines.combo[19]) + 1);
+  });
+  it('v2 bar 13 needs a close at/below the low two bars earlier and a low at/below the previous countdown close (VERIFY_LOG note 8)', () => {
+    // steady 0.5 decline: every bar counts; find the bar where the countdown reaches 12
+    let n = 12;
+    let b = barsFromCloses(decline(n));
+    const v2 = resolveConfig(combo, {});
+    while (computeStudy(combo, v2, b).lines.combo[n - 1] !== -12) b = barsFromCloses(decline(++n));
+    const last = b[b.length - 1];
+    // close equal to the previous countdown close (no lower close) but at the low two bars back, low well below it
+    b.push({ t: last.t + 86_400_000, o: last.c, h: last.c + 0.3, l: last.l - 1, c: last.c, v: 1 });
+    expect(b[n].c).toBeLessThanOrEqual(b[n - 2].l);
+    const got = computeStudy(combo, v2, b);
+    expect(got.lines.combo[n]).toBe(-13);
+    expect(got.signals.some((s) => s.id === 'COMBO_BUY_13' && s.i === n)).toBe(true);
+    // the older v2 reading (a lower close than the previous countdown bar) does not count it
+    expect(computeStudy(combo, resolveConfig(combo, { v2Last: 'closeOnly' }), b).lines.combo[n]).toBe(-12);
+  });
+  it('labels each bar with the most advanced count when countdowns run concurrently', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const r = computeStudy(combo, defaultsOf(combo), randomWalk(500, seed));
+      const seen = new Map<string, (typeof r.markers)[number]>();
+      for (const m of r.markers) {
+        const key = `${m.i}|${m.pos}|${m.row}`;
+        const prev = seen.get(key);
+        // a bar is only labelled again by a countdown learned later (at its setup's 9) with a higher count; the chart
+        // keeps the later label
+        if (prev) {
+          expect(m.at).toBeGreaterThan(prev.at);
+          expect(Number(m.text)).toBeGreaterThan(Number(prev.text));
+        }
+        seen.set(key, m);
+      }
+    }
   });
 });
 
