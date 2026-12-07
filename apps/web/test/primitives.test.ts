@@ -1,6 +1,6 @@
 import { getStudy, resolveConfig } from '@meridian/engine';
 import { describe, expect, it } from 'vitest';
-import { layoutPivotLabels, logicalX } from '../src/chart/primitives';
+import { layoutPivotLabels, logicalX, pathLegs } from '../src/chart/primitives';
 import { DEMARK_STACK } from '../src/state/stack';
 
 // Lightweight Charts 5.2's time scale: integer logicals map to bar centres, anything else to 0
@@ -66,5 +66,22 @@ describe('layoutPivotLabels', () => {
     for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) expect(overlaps(boxes[a], boxes[b]), `${a}/${b}`).toBe(false);
     // each label only ever moves away from its pivot
     ys.forEach((y, k) => expect(y).toBeLessThanOrEqual(items[k].y));
+  });
+});
+
+describe('pathLegs (D-Wave legs shared by up and down sequences)', () => {
+  const xy = { x: (i: number) => i * 10, y: (p: number) => 1000 - p };
+  const pt = (i: number, price: number, label: string) => ({ i, price, label, locked: true });
+  it('gives the same key to a leg two paths share, whichever way they run', () => {
+    // the up sequence's 5 → A is the down sequence's 0 → 1 (shared pivots)
+    const up = pathLegs({ color: 'red', points: [pt(1, 50, '4'), pt(2, 90, '5'), pt(3, 60, 'A')] }, xy.x, xy.y);
+    const down = pathLegs({ color: 'green', points: [pt(2, 90, '0'), pt(3, 60, '1'), pt(4, 80, '2')] }, xy.x, xy.y);
+    expect(up.map((l) => l.key)).toContain('2|90|3|60');
+    expect(down.map((l) => l.key)).toContain('2|90|3|60');
+    expect(up.filter((l) => down.some((d) => d.key === l.key))).toHaveLength(1);
+  });
+  it('breaks the path where a new sequence starts at 0 and skips off-screen pivots', () => {
+    const legs = pathLegs({ color: 'red', points: [pt(1, 10, '0'), pt(2, 20, '1'), pt(3, 15, '0'), pt(4, 30, '1')] }, (i) => (i === 2 ? null : i), xy.y);
+    expect(legs.map((l) => l.key)).toEqual(['3|15|4|30']);
   });
 });
