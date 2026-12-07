@@ -19,6 +19,7 @@ import {
   trendFactor,
   Engine,
 } from '../src';
+import { newCountdown, shouldRecycle, startCountdown } from '../src/studies/demark/common';
 import { barsFromCloses, randomWalk } from './helpers';
 
 const decline = (n = 31) => Array.from({ length: n }, (_, i) => (i <= 5 ? 10 + i : 15 - 0.5 * (i - 5)));
@@ -37,6 +38,26 @@ function legs(start: number, spec: [number, number][]): number[] {
   }
   return out;
 }
+
+describe('recycle window (shouldRecycle)', () => {
+  const cdOf = (size: number) => {
+    const cd = newCountdown();
+    startCountdown(cd, { i1: 0, i9: 8, size, tdst: NaN, risk: NaN, perfected: true, intersect: true }, 0);
+    return cd;
+  };
+  const setupOf = (size: number) => ({ i1: 20, i9: 28, size, tdst: NaN, risk: NaN, perfected: true, intersect: true });
+  it('Combo recycles only from 161.8% of the prior setup (BTC weekly 1.30× keeps running, BTC 2017 1.915× recycles)', () => {
+    const cfg = resolveConfig(combo, {}) as never;
+    expect(shouldRecycle(cfg, cdOf(100), setupOf(130))).toBe(false);
+    expect(shouldRecycle(cfg, cdOf(100), setupOf(191.5))).toBe(true);
+    expect(shouldRecycle(cfg, cdOf(100), setupOf(201))).toBe(false);
+  });
+  it('Sequential keeps the 100–200% window', () => {
+    const cfg = resolveConfig(sequential, {}) as never;
+    expect(shouldRecycle(cfg, cdOf(100), setupOf(130))).toBe(true);
+    expect(shouldRecycle(cfg, cdOf(100), setupOf(99))).toBe(false);
+  });
+});
 
 describe('DeMark-style Combo', () => {
   const bars = barsFromCloses(decline());
@@ -242,9 +263,9 @@ describe('DeMark-style D-Wave', () => {
     expect(k).toBe(order.length);
   });
   it('places wave C at the extreme of the move, not on the first bar past wave A (cLabel)', () => {
-    // BTC 1D, Nov 2026 (VERIFY_LOG note 8): the vendor draws C at the low of the whole decline. Breaking wave A's low
-    // only confirms C; the label keeps trailing new lows until the next sequence's wave 1 begins.
-    const c = legs(100, [
+    // BTC 1D, Nov 2026 and BTC 1W, Dec 2026 (VERIFY_LOG notes 8–9): the vendor draws C at the low of the whole decline.
+    // Breaking wave A's low only confirms C; the label keeps trailing new lows until the next sequence reaches wave 3.
+    const base: [number, number][] = [
       [60, 60], // decline → origin
       [30, 100], // wave 1
       [25, 80], // wave 2
@@ -254,26 +275,40 @@ describe('DeMark-style D-Wave', () => {
       [25, 130], // A (low close 130, bar 235)
       [15, 145], // B
       [40, 100], // C: passes A's low on bar 264, bottoms on bar 290
-      [25, 125], // rally → the next sequence's wave 1 starts, C is final
-      [20, 95], // a later, lower low belongs to the next sequence, not to C
-    ]);
-    const bars = barsFromCloses(c);
-    const run = (cLabel?: string) => {
+      [25, 125], // rally → the next sequence's wave 1 starts
+    ];
+    const run = (tail: [number, number][], cLabel?: string) => {
+      const bars = barsFromCloses(legs(100, [...base, ...tail]));
       const r = computeStudy(dwave, resolveConfig(dwave, { direction: 'up', ...(cLabel ? { cLabel } : {}) }), bars);
       const C = (r.geometry.pivots ?? []).find((p) => p.label === 'C');
       const locked = r.signals.find((s) => s.id === 'DWAVE_C_LOCKED');
-      return { C, locked };
+      return { C, locked, n: bars.length };
     };
-    const trail = run();
-    expect(trail.C?.i).toBe(290);
-    expect(trail.C?.price).toBe(99.5);
+    // the next sequence's wave 1 has begun but it has not reached wave 3: a lower low still moves C (weekly reference)
+    const lower: [number, number][] = [[20, 95]];
+    const trail = run(lower);
+    expect(trail.C?.i).toBe(trail.n - 1);
+    expect(trail.C?.price).toBe(94.5);
     expect(trail.C?.locked).toBe(true);
     // "+" stays where C was first recognised (the 21-bar low after B)
     expect(trail.C?.first?.i).toBeLessThan(264);
     // the confirmation still fires on the first bar past wave A
     expect(trail.locked?.i).toBe(264);
 
-    const first = run('firstBreak');
+    // trailExtreme stops at the next sequence's wave 1: the later low belongs to the next sequence
+    const w1 = run(lower, 'trailExtreme');
+    expect(w1.C?.i).toBe(290);
+    expect(w1.C?.price).toBe(99.5);
+
+    // once the next sequence reaches wave 3, C is final
+    const after3 = run([
+      [10, 115], // wave 2
+      [30, 150], // wave 3
+      [40, 90], // a lower low after wave 3 does not move C
+    ]);
+    expect(after3.C?.i).toBe(290);
+
+    const first = run(lower, 'firstBreak');
     expect(first.C?.i).toBe(first.locked?.i);
     expect(first.C!.price).toBeGreaterThan(125);
   });

@@ -25,15 +25,16 @@ export const dwaveSchema = z.object({
   lbA: ladder(13, 'Wave A low'),
   lbB: ladder(8, 'Wave B high'),
   lbC: ladder(21, 'Wave C low'),
-  cLabel: choice(['trailExtreme', 'firstBreak'] as const, 'trailExtreme', {
+  cLabel: choice(['untilWave3', 'trailExtreme', 'firstBreak'] as const, 'untilWave3', {
     title: 'Wave C label',
     description:
-      'trailExtreme: once C passes wave A, the label keeps following new extremes until the next sequence starts wave 1 · firstBreak: C is frozen on the first bar past wave A.',
-    verify: 'INDICATORS §3 wave C',
+      'untilWave3: once C passes wave A, the label keeps following new extremes until the next sequence reaches wave 3 · trailExtreme: …until the next sequence starts wave 1 · firstBreak: C is frozen on the first bar past wave A.',
+    verify: 'INDICATORS §3 wave C (VERIFY_LOG notes 8–9)',
   }),
-  direction: choice(['auto', 'up', 'down', 'both'] as const, 'auto', {
+  direction: choice(['auto', 'up', 'down', 'both'] as const, 'both', {
     title: 'Sequences shown',
-    description: 'auto shows whichever sequence is further advanced.',
+    description: 'both draws the up and the down sequence at once, as the reference charts do · auto shows whichever is further advanced.',
+    verify: 'INDICATORS §3 (VERIFY_LOG notes 7, 9)',
   }),
   showFib: bool(true, { title: 'Fibonacci guides', group: 'Guides' }),
   fibRetrace: num(0.618, 0.1, 1, { title: 'Wave 2 ideal retrace', group: 'Guides', step: 0.001 }),
@@ -67,7 +68,7 @@ interface Seq {
   a: P;
   b: P;
   c: P;
-  /** after C passes wave A (cLabel trailExtreme): the completed sequence's C, still trailing until wave 1 restarts */
+  /** after C passes wave A: the completed sequence's C, still trailing until the next sequence's wave 1 or 3 (cLabel) */
   trailC: P;
   lastEvent: number;
   done: Pivot[][];
@@ -142,7 +143,8 @@ function emitSig(q: Seq, x: SeriesCtx, w: Writer, i: number, up: boolean, id: st
 function restartSeq(q: Seq, i: number, lo: number): void {
   q.phase = 0;
   q.o = at(i, lo);
-  q.w1 = q.w2 = q.w3 = q.w4 = q.w5 = q.a = q.b = q.c = q.trailC = NONE;
+  // trailC survives: a new low that restarts the next sequence is also C's new extreme
+  q.w1 = q.w2 = q.w3 = q.w4 = q.w5 = q.a = q.b = q.c = NONE;
 }
 
 function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, keep: number): void {
@@ -150,21 +152,22 @@ function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, 
   const lo = loOf(cfg, x, s, i);
   const up = s > 0;
 
+  if (q.trailC.i >= 0 && lo < q.trailC.p) {
+    // the completed sequence's C follows the move to its extreme (only set while the next sequence is before wave 3)
+    q.trailC = mv(q.trailC, i, lo);
+    const last = q.done[q.done.length - 1];
+    const k = last ? last.findIndex((p) => p.label === 'C') : -1;
+    if (k >= 0) last![k] = pivotOf(q.trailC, s, 'C', true);
+  }
+
   switch (q.phase) {
     case 0: {
-      if (q.trailC.i >= 0 && lo < q.trailC.p) {
-        // cLabel trailExtreme: the completed sequence's C follows the move to its extreme
-        q.trailC = mv(q.trailC, i, lo);
-        const last = q.done[q.done.length - 1];
-        const k = last ? last.findIndex((p) => p.label === 'C') : -1;
-        if (k >= 0) last![k] = pivotOf(q.trailC, s, 'C', true);
-      }
       if (nLow(cfg, x, s, i, cfg.lbOrigin) || (q.o.i >= 0 && lo < q.o.p)) q.o = at(i, lo);
       const t = q.o.i >= 0 && i > q.o.i && nHigh(cfg, x, s, i, cfg.lbW1);
       if (w.inspecting) w.inspect(`${up ? 'Up' : 'Down'} D-Wave: ${cfg.lbW1}-bar high after origin → wave 1`, t);
       if (t) {
         q.phase = 1;
-        q.trailC = NONE; // the next sequence has begun → the previous C is final
+        if (cfg.cLabel === 'trailExtreme') q.trailC = NONE; // the next sequence has begun → the previous C is final
         q.w1 = at(i, hi);
         emitSig(q, x, w, i, up, '1_START', true);
       }
@@ -184,6 +187,7 @@ function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, 
       else if (nHigh(cfg, x, s, i, cfg.lbW3) && hi > q.w1.p) {
         q.phase = 3;
         q.w3 = at(i, hi);
+        q.trailC = NONE; // the next sequence reached wave 3 → the previous C is final
         emitSig(q, x, w, i, up, '3_START', true);
       } else if (hi > q.w1.p) {
         // pullback did not hold and price made a new high without a wave-3 trigger → wave 1 extends
@@ -285,7 +289,7 @@ function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, 
           if (q.done.length > keep) q.done.shift();
         }
         restartSeq(q, i, lo);
-        if (keep > 0 && cfg.cLabel === 'trailExtreme') q.trailC = c;
+        if (keep > 0 && cfg.cLabel !== 'firstBreak') q.trailC = c;
       } else if (hi > q.w5.p) {
         q.phase = 5;
         q.w5 = mv(q.w5, i, hi);
@@ -315,6 +319,7 @@ export const dwave: StudyDef<DWaveCfg, DWaveState> = {
     { key: 'basis', note: 'INDICATORS §3' },
     { key: 'nBarTest', note: 'INDICATORS §3' },
     { key: 'cLabel', note: 'INDICATORS §3 wave C' },
+    { key: 'direction', note: 'INDICATORS §3 sequences shown' },
   ],
   outputs: () => [{ kind: 'data', id: 'wave', title: 'Wave phase (+up / −down)' }],
   signals: [
