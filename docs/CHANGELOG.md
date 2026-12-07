@@ -73,8 +73,12 @@
   **concurrent countdowns**: a later setup that does not recycle the running countdown starts its own, and each bar shows
   the highest count (`concurrentCountdowns`, default on). Combo defaults to **version 2**, with a bar-13 rule that lets the
   close tie the prior close if it is at or below the low two bars back (`v2Last`); this also resolves the SPX 2011-10-04
-  Combo 13. All five Sequential 13s and three of four Combo 13s on the reference now match. Each new rule is a setting, so
-  the old behaviour stays one switch away.
+  Combo 13. A Combo countdown is recycled only by a setup 161.8–200% the size of the prior one (`recycleMin`); a smaller
+  one runs beside it. D-Wave's wave C trails until the next sequence reaches wave 3 (`cLabel: untilWave3`), and D-Wave
+  draws both directions by default. All five Sequential 13s, all four Combo 13s and both D-Wave C placements on the
+  reference now match. Each new rule is a setting, so the old behaviour stays one switch away.
+- **D-Wave legs shared by the up and down sequence** (one's 5 → A is the other's 0 → 1) are drawn in alternating red and
+  green dashes instead of one colour hiding the other.
 - **D-Wave colours and label spacing:** up sequences draw red and down sequences green (each pivot carries its own colour,
   so one study can draw two colours). Wave labels and `+` marks now sit beyond the counts and markers stacked on that bar
   instead of a fixed 8 px from the high or low, so they no longer print over Sequential/Combo numbers.

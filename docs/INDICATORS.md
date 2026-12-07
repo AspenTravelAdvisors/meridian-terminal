@@ -70,8 +70,8 @@ A completed countdown is never altered.
 
 ### 1.7 Recycling [HIGH]
 If a new same-direction setup completes while a countdown is active, compare setup sizes (`size = max TH − min TL` over setup bars):
-- If `newSize ≥ oldSize` and `newSize ≤ recycleFactor × oldSize` → **recycle**: restart the countdown from the new setup (default
-  `recycleFactor = 2`, i.e. 100%–200%).
+- If `newSize ≥ recycleMin × oldSize` and `newSize ≤ recycleFactor × oldSize` → **recycle**: restart the countdown from the new
+  setup (default `recycleMin = 1`, `recycleFactor = 2`, i.e. 100%–200%; Combo uses `recycleMin = 1.618`, see §2).
 - A **later** same-direction setup (not the one that started the countdown) that reaches 22 bars also recycles it
   (`recycleOnLongSetup`, default on; `recycleSetupCount`, default 22). Sequential restarts from that bar; Combo from the
   setup's bar 1.
@@ -106,6 +106,9 @@ If a new same-direction setup completes while a countdown is active, compare set
   setup completes. A bar that already shows a number keeps the higher one.
 - Cancellation, recycling and the 12-bar rule: reuse the §1.5–§1.7 machinery with independent config. Intersection and
   8 vs 5 are Sequential-only.
+- **Combo recycle minimum** (`recycleMin`, Combo default 1.618; ⚠ VERIFY, reference charts, VERIFY_LOG note 9): a new setup
+  recycles a Combo countdown only from 161.8% to 200% of the prior setup's size. A smaller one starts its own concurrent
+  countdown. The references only bracket the threshold: 1.30× did not recycle (BTC weekly) and 1.915× did (BTC 2017).
 - Signals `COMBO_BUY_13`, `COMBO_SELL_13`. Render Combo numbers in a different color/position than Sequential so both can show at once.
 
 ---
@@ -136,10 +139,14 @@ previous `N` highs (Symbolik: wave 1 is at least a 13-bar high). Config `basis: 
   Re-evaluating moves **Wave 1 to the old Wave 3 peak**, the highest high since Wave 1 began; the old 3 and 4 are dropped.
   The same applies when price falls below Wave 2 while Wave 3 is still forming (reference chart, VERIFY_LOG note 7).
 - Once Wave C breaks Wave A's low close, Wave 5 is locked permanently.
-- **Where the C label sits** (config `cLabel`, default `trailExtreme`): breaking Wave A confirms C and fires `DWAVE_C_LOCKED`
-  on that bar, but the C label keeps moving to each new extreme of the move until the next sequence's Wave 1 begins, so C
-  lands on the low of the whole decline (the next sequence's origin). `firstBreak` freezes C on the first bar past Wave A
-  (reference charts, VERIFY_LOG notes 7–8).
+- **Where the C label sits** (config `cLabel`, default `untilWave3`; ⚠ VERIFY, reference charts, VERIFY_LOG notes 7–9):
+  breaking Wave A confirms C and fires `DWAVE_C_LOCKED` on that bar, but the C label keeps moving to each new extreme of the
+  move until the next sequence reaches Wave 3, so C lands on the low of the whole decline (the next sequence's origin) even
+  when that sequence starts a Wave 1 and then fails. `trailExtreme` stops trailing at the next sequence's Wave 1;
+  `firstBreak` freezes C on the first bar past Wave A.
+- **Both directions** (`direction`, default `both`; reference charts, VERIFY_LOG notes 7, 9): the up and the down sequence are
+  drawn at once. A leg the two share (one sequence's 5 → A is the other's 0 → 1) is drawn in alternating dashes of both
+  colours. `auto` shows only the further-advanced sequence.
 - Down-sequence mirrors everything.
 - Presets: `"High/low 21/13/8"` (default), `"Close-based 21/13/8"` (closes, strict N − 1 test), and `"Alt (H/L) 8/5/13"`
   (8/5/13/8/21/13/8/21 ladder seen at some vendors).
