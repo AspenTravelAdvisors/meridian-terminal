@@ -45,10 +45,13 @@ export interface PivotLabelBox {
   y: number;
   text: string;
   dir: -1 | 1;
+  /** font size in px (default 11) */
+  fs?: number;
 }
 /** row step and approximate glyph box of the 11px bold pivot labels (no canvas needed, so hit-testing agrees) */
+const PIVOT_FONT = 11;
 const PIVOT_ROW = 12;
-const pivotHalfWidth = (text: string) => 3.5 * text.length + 2;
+const pivotHalfWidth = (text: string, fs = PIVOT_FONT) => (3.5 * text.length * fs) / PIVOT_FONT + 2;
 /**
  * Move pivot labels apart so none overprints another: each label, in order, keeps its place unless its box meets one
  * already placed, in which case it steps one row further from its pivot (up above a peak, down below a trough) until it
@@ -58,14 +61,16 @@ const pivotHalfWidth = (text: string) => 3.5 * text.length + 2;
 export function layoutPivotLabels(items: PivotLabelBox[], maxRows = 8): number[] {
   const placed: { x1: number; x2: number; y1: number; y2: number }[] = [];
   return items.map((it) => {
-    const hw = pivotHalfWidth(it.text);
+    const fs = it.fs ?? PIVOT_FONT;
+    const hw = pivotHalfWidth(it.text, fs);
+    const up = fs - 1;
     let y = it.y;
     for (let r = 0; r < maxRows; r++) {
-      const b = { x1: it.x - hw, x2: it.x + hw, y1: y - 10, y2: y + 2 };
+      const b = { x1: it.x - hw, x2: it.x + hw, y1: y - up, y2: y + 2 };
       if (!placed.some((o) => b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1)) break;
-      y += it.dir * PIVOT_ROW;
+      y += it.dir * (PIVOT_ROW + fs - PIVOT_FONT);
     }
-    placed.push({ x1: it.x - hw, x2: it.x + hw, y1: y - 10, y2: y + 2 });
+    placed.push({ x1: it.x - hw, x2: it.x + hw, y1: y - up, y2: y + 2 });
     return y;
   });
 }
@@ -178,6 +183,8 @@ export interface MarkerItem {
   tip?: string;
   /** DeMark-style signal role (engine Marker.signal): emphasised when `TextMarkersPrimitive.emphasis` is on */
   signal?: 'setup' | 'countdown' | 'perfection';
+  /** font size multiplier from the study's Style tab (1 = the study's own sizes) */
+  scale?: number;
 }
 export interface LabelColumn {
   src: string;
@@ -186,6 +193,12 @@ export interface LabelColumn {
   row: number;
   posColor: string;
   negColor: string;
+  /** above-bar (+) / below-bar (−) labels turned off in the Style tab */
+  posHidden?: boolean;
+  negHidden?: boolean;
+  /** font size multipliers of the above- and below-bar labels */
+  posScale?: number;
+  negScale?: number;
   mutedAbove?: number;
   provisionalFrom: number; // indices ≥ this are provisional
 }
@@ -204,14 +217,17 @@ interface Cand {
   /** belongs to a study other than the soloed one */
   faded?: boolean;
   signal?: MarkerItem['signal'];
+  scale?: number;
   /** distance from the bar to this label's near edge, after stacking the labels closer to the bar */
   off?: number;
   hit: () => ChartHit;
 }
 
 /** Font size of a label: compact 10/12/13 px, or large 9s and 13s when emphasised. */
-const fontOf = (c: { size: number; signal?: MarkerItem['signal'] }, emphasis: boolean): number =>
-  emphasis && c.signal === 'countdown' ? 24 : emphasis && c.signal === 'setup' ? 21 : c.size === 3 ? 13 : c.size === 2 ? 12 : 10;
+const fontOf = (c: { size: number; signal?: MarkerItem['signal']; scale?: number }, emphasis: boolean): number =>
+  Math.round((emphasis && c.signal === 'countdown' ? 24 : emphasis && c.signal === 'setup' ? 21 : c.size === 3 ? 13 : c.size === 2 ? 12 : 10) * (c.scale ?? 1));
+/** 12px label rows a count column's label takes at font multiplier `scale` */
+const columnRows = (scale = 1) => Math.max(1, Math.ceil((10 * scale * 0.8 + 4) / 12));
 /** A perfected setup (solid 9) or a deferred perfection gets an arrow when emphasised. */
 const arrowOf = (c: { signal?: MarkerItem['signal']; style: MarkerItem['style'] }, emphasis: boolean): number =>
   !emphasis ? 0 : c.signal === 'setup' && c.style !== 'hollow' ? 11 : c.signal === 'perfection' ? 7 : 0;
@@ -257,7 +273,7 @@ export class TextMarkersPrimitive extends BasePrimitive {
     if (!dense)
       for (const col of this.columns) {
         const v = col.values[i];
-        if (Number.isFinite(v) && v !== 0 && v > 0 === (pos === 'above')) n++;
+        if (Number.isFinite(v) && v !== 0 && v > 0 === (pos === 'above') && !(v > 0 ? col.posHidden : col.negHidden)) n += columnRows(v > 0 ? col.posScale : col.negScale);
       }
     for (const m of this.byIndex.get(i) ?? [])
       if (m.price === undefined && m.pos === pos && (!dense || m.size >= 2))
@@ -288,11 +304,12 @@ export class TextMarkersPrimitive extends BasePrimitive {
       for (let i = from; i <= to; i++) {
         const v = col.values[i];
         if (!Number.isFinite(v) || v === 0) continue;
+        if (v > 0 ? col.posHidden : col.negHidden) continue;
         const pos = v > 0 ? 'above' : 'below';
         const a = Math.abs(v);
         const color = v > 0 ? col.posColor : col.negColor;
         const provisional = i >= col.provisionalFrom;
-        add({ i, pos, row: col.row, text: String(a), color, size: 1, style: col.mutedAbove !== undefined && a > col.mutedAbove ? 'muted' : 'solid', provisional, hit: () => ({ kind: 'count', src: col.src, out: col.out, i, value: v, text: String(a), color, provisional }) }, col.src);
+        add({ i, pos, row: col.row, text: String(a), color, size: 1, scale: v > 0 ? col.posScale : col.negScale, style: col.mutedAbove !== undefined && a > col.mutedAbove ? 'muted' : 'solid', provisional, hit: () => ({ kind: 'count', src: col.src, out: col.out, i, value: v, text: String(a), color, provisional }) }, col.src);
       }
     }
     for (let i = from; i <= to; i++) {
@@ -300,7 +317,7 @@ export class TextMarkersPrimitive extends BasePrimitive {
       if (!ms) continue;
       for (const m of ms)
         if (!dense || m.size >= 2)
-          add({ i: m.i, pos: m.pos, row: m.row, text: m.text, color: m.color, size: m.size, style: m.style, provisional: !!m.provisional, price: m.price, signal: m.signal, hit: () => ({ kind: m.src === 'journal' ? 'note' : 'marker', src: m.src, i: m.i, text: m.text, tip: m.tip, pos: m.pos, color: m.color, provisional: m.provisional }) }, m.src);
+          add({ i: m.i, pos: m.pos, row: m.row, text: m.text, color: m.color, size: m.size, style: m.style, provisional: !!m.provisional, price: m.price, signal: m.signal, scale: m.scale, hit: () => ({ kind: m.src === 'journal' ? 'note' : 'marker', src: m.src, i: m.i, text: m.text, tip: m.tip, pos: m.pos, color: m.color, provisional: m.provisional }) }, m.src);
     }
     const slots = new Map<string, Cand[]>();
     for (const c of cands) {
@@ -482,6 +499,9 @@ export interface GeoSegment {
 export interface PivotPath {
   points: { i: number; price: number; label: string; locked: boolean; first?: { i: number; price: number } }[];
   color: string;
+  /** line width (default 1.5) and label font size (default 11) from the Style tab */
+  width?: number;
+  font?: number;
   src?: string;
 }
 /** One drawn leg of a pivot path in screen space; `key` names it by its bar-and-price ends (lower bar first). */
@@ -776,15 +796,18 @@ export class LevelsPrimitive extends BasePrimitive {
     // pivots) alternates their colours in dashes, so neither hides the other.
     const legs = this.paths.map((p) => pathLegs(p, (i) => this.x(i), (v) => this.y(v)));
     const colorsOf = new Map<string, string[]>();
+    const widthOf = new Map<string, number>();
     legs.forEach((ls, k) => {
+      const pw = this.paths[k].width ?? 1.5;
       for (const l of ls) {
+        widthOf.set(l.key, Math.max(widthOf.get(l.key) ?? 0, pw));
         const cs = colorsOf.get(l.key);
         if (!cs) colorsOf.set(l.key, [this.paths[k].color]);
         else if (!cs.includes(this.paths[k].color)) cs.push(this.paths[k].color);
       }
     });
-    ctx.lineWidth = 1.5;
     legs.forEach((ls, k) => {
+      ctx.lineWidth = this.paths[k].width ?? 1.5;
       ctx.strokeStyle = this.paths[k].color;
       ctx.beginPath();
       let lx = NaN;
@@ -805,6 +828,7 @@ export class LevelsPrimitive extends BasePrimitive {
         const cs = colorsOf.get(l.key)!;
         if (cs.length < 2 || shared.has(l.key)) continue;
         shared.add(l.key);
+        ctx.lineWidth = widthOf.get(l.key) ?? 1.5;
         cs.forEach((c, j) => {
           ctx.strokeStyle = c;
           ctx.setLineDash([DASH, DASH * (cs.length - 1)]);
@@ -818,9 +842,9 @@ export class LevelsPrimitive extends BasePrimitive {
     ctx.setLineDash([]);
     ctx.lineDashOffset = 0;
     // pivot dots and labels, laid out together so one sequence's labels never overprint another's
-    ctx.font = '700 11px ui-sans-serif, system-ui, sans-serif';
     ctx.textAlign = 'center';
     for (const { p, pt, x, y, ty, plus } of this.pivotLabels()) {
+      ctx.font = `700 ${p.font ?? PIVOT_FONT}px ui-sans-serif, system-ui, sans-serif`;
       if (plus) {
         // "+" where the wave was first recognised before it shifted right
         ctx.fillStyle = p.color;
@@ -828,13 +852,13 @@ export class LevelsPrimitive extends BasePrimitive {
         continue;
       }
       ctx.beginPath();
-      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.arc(x, y, Math.max(3, (p.width ?? 1.5) + 1.5), 0, Math.PI * 2);
       if (pt.locked) {
         ctx.fillStyle = p.color;
         ctx.fill();
       } else {
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = p.width ?? 1.5;
         ctx.stroke();
       }
       if (pt.label && pt.label !== '◦') {
@@ -903,7 +927,7 @@ export class LevelsPrimitive extends BasePrimitive {
       });
     // labelled pivots claim their place first; "+" marks and unlabelled dots give way
     const order = out.map((_, j) => j).filter((j) => out[j].text).sort((a, b) => Number(out[a].plus) - Number(out[b].plus) || a - b);
-    const ys = layoutPivotLabels(order.map((j) => ({ x: out[j].x, y: out[j].ty, text: out[j].text, dir: out[j].dir })));
+    const ys = layoutPivotLabels(order.map((j) => ({ x: out[j].x, y: out[j].ty, text: out[j].text, dir: out[j].dir, fs: out[j].p.font })));
     order.forEach((j, r) => (out[j].ty = ys[r]));
     return out;
   }

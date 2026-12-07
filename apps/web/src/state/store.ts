@@ -12,6 +12,7 @@ import type {
   DrawingType,
   GridLayout,
   JournalNote,
+  OutputStyle,
   PaneConfig,
   SavedAnalysis,
   SavedLayout,
@@ -29,16 +30,19 @@ const storage = createJSONStorage(() => localStorage);
 // ── Per-study saved defaults & favourites ──────────────────────────────────
 interface StudyDefaultsState {
   defaults: Record<string, Record<string, unknown>>;
+  /** Style-tab settings new instances of a study start with */
+  styles: Record<string, Record<string, OutputStyle>>;
   favorites: string[];
-  setDefault(id: string, cfg: Record<string, unknown>): void;
+  setDefault(id: string, cfg: Record<string, unknown>, style?: Record<string, OutputStyle>): void;
   toggleFavorite(id: string): void;
 }
 export const useStudyDefaults = create<StudyDefaultsState>()(
   persist(
     (set, get) => ({
       defaults: {},
+      styles: {},
       favorites: ['td-sequential', 'td-combo', 'td-demarker-1', 'ichimoku'],
-      setDefault: (id, cfg) => set({ defaults: { ...get().defaults, [id]: cfg } }),
+      setDefault: (id, cfg, style) => set({ defaults: { ...get().defaults, [id]: cfg }, ...(style ? { styles: { ...get().styles, [id]: style } } : {}) }),
       toggleFavorite: (id) => set({ favorites: get().favorites.includes(id) ? get().favorites.filter((f) => f !== id) : [...get().favorites, id] }),
     }),
     { name: 'meridian.studyDefaults', storage },
@@ -52,7 +56,7 @@ export function newStudy(id: string, cfg: Record<string, unknown> = {}): StudyIn
     uid: uid('s'),
     id,
     cfg: def ? resolveConfig(def, { ...defaults, ...cfg }) : cfg,
-    style: {},
+    style: structuredClone(useStudyDefaults.getState().styles?.[id] ?? {}),
     visible: true,
     visibility: { minutes: true, hours: true, days: true, weeks: true, months: true },
   };

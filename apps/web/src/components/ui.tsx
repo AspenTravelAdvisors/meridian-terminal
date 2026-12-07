@@ -64,10 +64,10 @@ export function MenuItem({ children, onSelect, active, disabled, hint }: { child
 export const MenuSep = () => <M.Separator className="my-1 h-px bg-border" />;
 export const MenuLabel = ({ children }: { children: ReactNode }) => <M.Label className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{children}</M.Label>;
 
-export function Switch({ checked, onChange, label, id }: { checked: boolean; onChange(v: boolean): void; label?: string; id?: string }) {
+export function Switch({ checked, onChange, label, id, ariaLabel }: { checked: boolean; onChange(v: boolean): void; label?: string; id?: string; ariaLabel?: string }) {
   return (
     <label className="inline-flex cursor-pointer items-center gap-2" htmlFor={id}>
-      <S.Root id={id} checked={checked} onCheckedChange={onChange} className="relative h-4 w-7 rounded-full bg-border-strong transition-colors data-[state=checked]:bg-accent" aria-label={label}>
+      <S.Root id={id} checked={checked} onCheckedChange={onChange} className="relative h-4 w-7 rounded-full bg-border-strong transition-colors data-[state=checked]:bg-accent" aria-label={ariaLabel ?? label}>
         <S.Thumb className="block size-3 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-3.5" />
       </S.Root>
       {label && <span className="text-[12px]">{label}</span>}

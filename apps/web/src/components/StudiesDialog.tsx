@@ -1,9 +1,11 @@
-import { type AnyStudyDef, CATEGORIES, type Category, type JsonSchema, STUDIES, defaultsOf, getStudy, inputsSchema, resolveConfig } from '@meridian/engine';
+import { type AnyStudyDef, CATEGORIES, type Category, type JsonSchema, STUDIES, type StudyResult, defaultsOf, getStudy, inputsSchema, resolveConfig } from '@meridian/engine';
+import { type SignalPalette, palette, resolveColor } from '@meridian/ui';
 import { AlertTriangle, RotateCcw, Search, Star } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { FONT_SIZES, PATH_WIDTH, type StyleElement, WIDTHS, shown, styleElements } from '../chart/styleElements';
 import { useIsMobile } from '../lib/useMedia';
 import { DEMARK_STACK, STACK_NAME } from '../state/stack';
-import { activePane, newStudy, stackStudies, useLayouts, useScripts, useStudyDefaults, useUi, useWorkspace } from '../state/store';
+import { activePane, newStudy, stackStudies, useLayouts, useScripts, useSettings, useStudyDefaults, useUi, useWorkspace } from '../state/store';
 import type { OutputStyle, StudyInstanceCfg, TfBucket } from '../state/types';
 import { Field, Modal, Switch, TabPanel, Tabs } from './ui';
 
@@ -181,6 +183,8 @@ export function StudySettingsDialog() {
   const close = () => useUi.getState().set({ studySettings: null });
   const [tab, setTab] = useState('inputs');
   const [draft, setDraft] = useState<StudyInstanceCfg | null>(null);
+  // the study's latest drawing on the chart, so the Style tab lists what it actually draws
+  const result = useUi((s) => (target ? s.runtime[target.paneId]?.results.find((r) => r.id === target.uid) : undefined));
   const cur = draft && draft.uid === study?.uid ? draft : study ?? null;
   if (!target || !study || !def || !cur) return null;
   const schema = inputsSchema(def);
@@ -201,7 +205,7 @@ export function StudySettingsDialog() {
           <button className="btn mr-auto" onClick={() => setCfg(defaultsOf(def))} title="Reset inputs to defaults">
             <RotateCcw className="size-3.5" /> Defaults
           </button>
-          <button className="btn" onClick={() => (useStudyDefaults.getState().setDefault(def.id, cur.cfg), useUi.getState().toast({ title: 'Saved as default for new instances', tone: 'ok' }))}>
+          <button className="btn" title="New instances of this study start with these inputs and this style" onClick={() => (useStudyDefaults.getState().setDefault(def.id, cur.cfg, cur.style), useUi.getState().toast({ title: 'Saved as default for new instances', tone: 'ok' }))}>
             Save as default
           </button>
           <button className="btn" onClick={() => (setDraft(null), close())}>Cancel</button>
@@ -225,7 +229,7 @@ export function StudySettingsDialog() {
           <SchemaForm schema={schema} value={cur.cfg} onChange={setCfg} />
         </TabPanel>
         <TabPanel value="style" className="p-4">
-          <StyleTab def={def} cfg={cur.cfg} style={cur.style} onChange={(style) => setDraft({ ...cur, style })} />
+          <StyleTab def={def} cfg={cur.cfg} result={result} style={cur.style} onChange={(style) => setDraft({ ...cur, style })} />
         </TabPanel>
         <TabPanel value="visibility" className="p-4">
           <p className="mb-3 text-[11px] text-dim">Show this study only on the selected timeframes.</p>
@@ -333,43 +337,156 @@ function SchemaField({ name, p, v, onChange }: { name: string; p: JsonSchema; v:
   );
 }
 
-function StyleTab({ def, cfg, style, onChange }: { def: AnyStudyDef; cfg: Record<string, unknown>; style: Record<string, OutputStyle>; onChange(s: Record<string, OutputStyle>): void }) {
-  const outs = def.outputs(cfg).filter((o) => o.kind === 'line' || o.kind === 'histogram' || o.kind === 'labels' || o.kind === 'cloud');
-  if (!outs.length) return <p className="text-dim">This study draws markers only; colours follow the theme palette (Settings → colorblind-safe palette).</p>;
+const DASHES = [
+  { value: 'solid', label: 'Solid' },
+  { value: 'dashed', label: 'Dashed' },
+  { value: 'dotted', label: 'Dotted' },
+] as const;
+const PLOTS = [
+  { value: 'line', label: 'Line' },
+  { value: 'step', label: 'Step' },
+  { value: 'dots', label: 'Dots' },
+] as const;
+const COLOR_LABELS: Partial<Record<StyleElement['kind'], [string, string]>> = {
+  histogram: ['Rising colour', 'Falling colour'],
+  cloud: ['Up fill', 'Down fill'],
+  labels: ['Above-bar colour', 'Below-bar colour'],
+};
+
+/** `#rrggbb` for a colour input (palette colours may be #rgb, #rrggbbaa or rgb[a]()) */
+export function toHex(c: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase();
+  if (/^#[0-9a-f]{8}$/i.test(c)) return c.slice(0, 7).toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(c)) return `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}`.toLowerCase();
+  const m = /^rgba?\(([^)]+)\)$/.exec(c);
+  if (m) return `#${m[1].split(',').slice(0, 3).map((x) => Math.round(Number(x)).toString(16).padStart(2, '0')).join('')}`;
+  return '#888888';
+}
+
+/** Per-element style sections (TradingView / Symbolik style): show, colour + opacity, font size, line width and style. */
+function StyleTab({ def, cfg, result, style, onChange }: { def: AnyStudyDef; cfg: Record<string, unknown>; result?: StudyResult; style: Record<string, OutputStyle>; onChange(s: Record<string, OutputStyle>): void }) {
+  const palName = useSettings((s) => s.palette);
+  const pal = palette(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', palName);
+  const els = useMemo(() => styleElements(def, cfg, result), [def, cfg, result]);
+  if (!els.length) return <p className="text-dim">This study draws nothing to style yet — it only adds values to the Data Window. Sections appear here once it draws labels or lines on the chart.</p>;
   return (
-    <table className="table">
-      <thead>
-        <tr>
-          <th>Output</th>
-          <th>Visible</th>
-          <th>Colour</th>
-          <th>Width</th>
-        </tr>
-      </thead>
-      <tbody>
-        {outs.map((o) => {
-          const s = style[o.id] ?? {};
-          const set = (patch: OutputStyle) => onChange({ ...style, [o.id]: { ...s, ...patch } });
-          return (
-            <tr key={o.id}>
-              <td>{o.title}</td>
-              <td>
-                <Switch checked={s.visible !== false && !((o.kind === 'line' || o.kind === 'cloud') && o.hiddenByDefault && s.visible === undefined)} onChange={(v) => set({ visible: v })} />
-              </td>
-              <td>{(o.kind === 'line' || o.kind === 'histogram') && <input type="color" className="h-6 w-10 cursor-pointer rounded border border-border bg-transparent" value={s.color ?? '#38bdf8'} onChange={(e) => set({ color: e.target.value })} aria-label={`${o.title} colour`} />}</td>
-              <td>
-                {o.kind === 'line' && (
-                  <select className="input" value={s.width ?? o.width ?? 1} onChange={(e) => set({ width: Number(e.target.value) })}>
-                    {[1, 2, 3, 4].map((w) => (
-                      <option key={w}>{w}</option>
-                    ))}
-                  </select>
-                )}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <p className="flex-1 text-[11px] text-dim">Each section styles one thing the study draws. Unchanged settings follow the theme palette.</p>
+        <button className="btn h-6" onClick={() => onChange({})} disabled={!Object.keys(style).length} title="Back to the study's own colours and sizes">
+          <RotateCcw className="size-3.5" /> Reset style
+        </button>
+      </div>
+      {els.map((e) => (
+        <StyleSection key={e.key} el={e} s={style[e.key] ?? {}} pal={pal} set={(patch) => onChange({ ...style, [e.key]: { ...style[e.key], ...patch } })} />
+      ))}
+    </div>
+  );
+}
+
+function StyleSection({ el, s, pal, set }: { el: StyleElement; s: OutputStyle; pal: SignalPalette; set(p: OutputStyle): void }) {
+  const k = el.kind;
+  const id = `st-${el.key.replace(/[^a-z0-9]/gi, '-')}`;
+  const [c1, c2] = COLOR_LABELS[k] ?? ['Colour', ''];
+  const hasFont = k === 'text' || k === 'labels' || k === 'path';
+  const hasWidth = k === 'line' || k === 'level' || k === 'segment' || k === 'path';
+  const hasDash = k === 'line' || k === 'level' || k === 'segment' || k === 'hline';
+  const widths = k === 'path' ? [1, PATH_WIDTH, 2, 3, 4] : WIDTHS;
+  const on = shown(s, el.hiddenByDefault);
+  return (
+    <details open className="rounded-md border border-border">
+      <summary className="flex cursor-pointer select-none items-center gap-2 px-3 py-1.5 font-medium">
+        <span className="flex-1">{el.title}</span>
+        <span className="flex gap-1" aria-hidden>
+          <span className="size-3 rounded-sm border border-border" style={{ background: s.color ?? toHex(resolveColor(el.color, pal)) }} />
+          {el.color2 && <span className="size-3 rounded-sm border border-border" style={{ background: s.color2 ?? toHex(resolveColor(el.color2, pal)) }} />}
+        </span>
+      </summary>
+      <div className="grid grid-cols-[8rem_1fr] items-center gap-x-3 gap-y-2 border-t border-border/60 px-3 py-2">
+        <label className="label" htmlFor={`${id}-show`}>Show</label>
+        <Switch id={`${id}-show`} checked={on} onChange={(v) => set({ visible: v })} ariaLabel={`Show ${el.title}`} />
+        <span className="label">{c1}</span>
+        <ColorField value={s.color} fallback={toHex(resolveColor(el.color, pal))} onChange={(color) => set({ color })} opacity={s.opacity ?? el.opacity ?? 100} onOpacity={(opacity) => set({ opacity })} label={`${el.title} ${c1.toLowerCase()}`} />
+        {el.color2 !== undefined && (
+          <>
+            <span className="label">{c2}</span>
+            <ColorField value={s.color2} fallback={toHex(resolveColor(el.color2, pal))} onChange={(color2) => set({ color2 })} opacity={s.opacity ?? el.opacity ?? 100} label={`${el.title} ${c2.toLowerCase()}`} />
+          </>
+        )}
+        {hasFont && (
+          <>
+            <label className="label" htmlFor={`${id}-font`}>Font size</label>
+            <select id={`${id}-font`} className="input w-44" value={s.font ?? el.font} onChange={(e) => set({ font: Number(e.target.value) })}>
+              {FONT_SIZES.map((f) => (
+                <option key={f} value={f}>
+                  {f}px{f === el.font ? ' (default)' : ''}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {k === 'line' && (
+          <>
+            <label className="label" htmlFor={`${id}-plot`}>Plot type</label>
+            <select id={`${id}-plot`} className="input w-44" value={s.plot ?? 'line'} onChange={(e) => set({ plot: e.target.value as OutputStyle['plot'] })}>
+              {PLOTS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {hasWidth && (
+          <>
+            <label className="label" htmlFor={`${id}-width`}>Line width</label>
+            <select id={`${id}-width`} className="input w-44" value={s.width ?? el.width ?? 1} onChange={(e) => set({ width: Number(e.target.value) })}>
+              {widths.map((w) => (
+                <option key={w} value={w}>
+                  {w}px
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        {hasDash && (
+          <>
+            <label className="label" htmlFor={`${id}-dash`}>Line style</label>
+            <select id={`${id}-dash`} className="input w-44" value={s.dash ?? el.dash ?? ''} onChange={(e) => set({ dash: (e.target.value || undefined) as OutputStyle['dash'] })}>
+              {!el.dash && <option value="">As drawn</option>}
+              {DASHES.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+/** Swatch + hex field (+ opacity %), like the colour rows in TradingView's and Symbolik's study settings. */
+function ColorField({ value, fallback, onChange, opacity, onOpacity, label }: { value?: string; fallback: string; onChange(c: string): void; opacity: number; onOpacity?: (o: number) => void; label: string }) {
+  const hex = value ?? fallback;
+  const [text, setText] = useState(hex.slice(1).toUpperCase());
+  useEffect(() => setText(hex.slice(1).toUpperCase()), [hex]);
+  const commit = () => {
+    const t = text.trim().replace(/^#/, '');
+    if (/^[0-9a-f]{6}$/i.test(t)) onChange(`#${t.toLowerCase()}`);
+    else setText(hex.slice(1).toUpperCase());
+  };
+  return (
+    <div className="flex items-center gap-1.5">
+      <input type="color" className="h-6 w-8 cursor-pointer rounded border border-border bg-transparent" value={hex} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+      <input className="input w-20 font-mono uppercase" value={text} maxLength={7} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} aria-label={`${label} hex`} />
+      {onOpacity && (
+        <span className="flex items-center gap-1">
+          <input className="input w-[4.5rem] text-right" type="number" min={0} max={100} step={5} value={opacity} onChange={(e) => onOpacity(Math.max(0, Math.min(100, Number(e.target.value) || 0)))} aria-label={`${label} opacity`} />
+          <span className="text-[11px] text-dim">%</span>
+        </span>
+      )}
+    </div>
   );
 }

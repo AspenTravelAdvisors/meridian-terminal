@@ -17,10 +17,20 @@ export const CHART_TYPES: { id: ChartType; label: string }[] = [
 
 export type TfBucket = 'minutes' | 'hours' | 'days' | 'weeks' | 'months';
 
+/** One Style-tab section's settings (chart/styleElements.ts); unset fields keep the study's own look. */
 export interface OutputStyle {
   color?: string;
+  /** second colour: negative histogram bars, below-bar labels, a cloud's down fill */
+  color2?: string;
   width?: number;
   visible?: boolean;
+  /** 0–100 */
+  opacity?: number;
+  dash?: 'solid' | 'dashed' | 'dotted';
+  /** px size of the element's smallest labels; larger labels (9s, 13s) scale with it */
+  font?: number;
+  /** how a line output is plotted */
+  plot?: 'line' | 'step' | 'dots';
 }
 
 export interface StudyInstanceCfg {

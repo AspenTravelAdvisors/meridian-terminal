@@ -23,6 +23,7 @@ import {
 import type { ChartType, ScaleMode, StudyInstanceCfg } from '../state/types';
 import type { ChartHit, CloudData, FanShape, GeoSegment, GhostCandle, HeatStripPrimitive, LabelColumn, LevelRun, LevelsPrimitive, MarkerItem, PivotPath, TextMarkersPrimitive } from './primitives';
 import { dropFailedRuns } from './labels';
+import { TEXT_FONT, groupKey, shown, tint } from './styleElements';
 import type { TimeMap } from './timeMap';
 import { RIGHT_MARGIN } from './viewport';
 
@@ -289,23 +290,29 @@ export class StudyRenderer {
       let firstSeries: ISeriesApi<SeriesType> | null = null;
       for (const o of outs) {
         const st = c.style[o.id] ?? {};
-        if (st.visible === false) continue;
+        if (o.kind === 'hline' || o.kind === 'data') continue;
+        if (!shown(st, o.kind === 'labels' ? undefined : o.hiddenByDefault)) {
+          // a series hidden after it was drawn keeps its last points unless emptied
+          this.entries.get(c.uid)?.series.get(o.id)?.setData([]);
+          continue;
+        }
         if (o.kind === 'line' || o.kind === 'histogram') {
           const lo = o as LineOutput;
           if (o.kind === 'line' && lo.render === 'level') {
             const v = r.lines[o.id];
-            const color = fade(st.color ?? col(lo.color));
+            const color = fade(tint(st.color ?? col(lo.color), st.opacity));
             let start = -1;
             for (let i = 0; i <= v.length; i++) {
               const same = i < v.length && start >= 0 && v[i] === v[start];
               if (same) continue;
-              if (start >= 0 && Number.isFinite(v[start])) runs.push({ i1: start, i2: i - 1, price: v[start], color, dash: lo.style ?? 'solid', width: st.width ?? lo.width ?? 1, label: lo.label, src: c.uid, out: o.id, faded: faded || undefined });
+              if (start >= 0 && Number.isFinite(v[start])) runs.push({ i1: start, i2: i - 1, price: v[start], color, dash: st.dash ?? lo.style ?? 'solid', width: st.width ?? lo.width ?? 1, label: lo.label, src: c.uid, out: o.id, faded: faded || undefined });
               start = i < v.length && Number.isFinite(v[i]) ? i : -1;
             }
             continue;
           }
-          if (o.hiddenByDefault && st.visible !== true) continue;
-          const color = fade(st.color ?? col(o.color));
+          const color = fade(tint(st.color ?? col(o.color), o.kind === 'line' ? st.opacity : undefined));
+          const plot = st.plot ?? (lo.render === 'step' ? 'step' : lo.render === 'dots' ? 'dots' : 'line');
+          const lineLook = { lineStyle: lineStyleOf(st.dash ?? lo.style), lineType: plot === 'step' ? LineType.WithSteps : LineType.Simple, lineVisible: plot !== 'dots', pointMarkersVisible: plot === 'dots' };
           const { s } = ensure(c.uid, o.id, pane, () => {
             if (o.kind === 'histogram') {
               const hs = this.chart.addSeries(HistogramSeries, { color, priceLineVisible: false, lastValueVisible: false, priceScaleId: isVol ? 'vol' : undefined, priceFormat: isVol ? { type: 'volume' } : undefined }, pane);
@@ -317,10 +324,7 @@ export class StudyRenderer {
               {
                 color,
                 lineWidth: (st.width ?? lo.width ?? 1) as 1,
-                lineStyle: lineStyleOf(lo.style),
-                lineType: lo.render === 'step' ? LineType.WithSteps : LineType.Simple,
-                lineVisible: lo.render !== 'dots',
-                pointMarkersVisible: lo.render === 'dots',
+                ...lineLook,
                 pointMarkersRadius: 1.5,
                 priceLineVisible: false,
                 lastValueVisible: pane > 0,
@@ -330,46 +334,61 @@ export class StudyRenderer {
               pane,
             );
           });
-          s.applyOptions(o.kind === 'line' ? { color, lineWidth: ((st.width ?? lo.width ?? 1) + (soloed ? 1 : 0)) as 1, lastValueVisible: pane > 0 && !faded } : { color });
+          s.applyOptions(o.kind === 'line' ? { color, lineWidth: ((st.width ?? lo.width ?? 1) + (soloed ? 1 : 0)) as 1, lastValueVisible: pane > 0 && !faded, ...lineLook } : { color });
           firstSeries ??= s;
           const vals = r.lines[o.id];
           if (o.kind === 'histogram' || (isVol && o.id === 'vol')) {
             const pos = fade(st.color ?? col(o.color));
-            const neg = fade(col((o as { negColor?: string }).negColor ?? o.color));
+            const neg = fade(o.kind === 'histogram' ? (st.color2 ?? col(o.negColor ?? o.color)) : col(o.color));
+            const alpha = st.opacity !== undefined ? st.opacity / 100 : isVol ? 0.45 : 0.8;
             const pts = [];
             for (let i = 0; i < vals.length; i++) {
               const v = vals[i];
               const time = tm.displayAt(i);
               if (time === null) continue;
-              pts.push(Number.isFinite(v) ? { time, value: isVol ? Math.abs(v) : v, color: withAlpha(v >= 0 ? pos : neg, isVol ? 0.45 : 0.8) } : { time });
+              pts.push(Number.isFinite(v) ? { time, value: isVol ? Math.abs(v) : v, color: tint(v >= 0 ? pos : neg, alpha * 100) } : { time });
             }
             s.setData(pts as never);
           } else s.setData(pointsOf(vals, lo.offset ?? 0) as never);
         } else if (o.kind === 'cloud') {
-          if (o.hiddenByDefault && st.visible !== true) continue;
           const a = r.lines[o.a];
           const b = r.lines[o.b];
-          if (a && b) clouds.push({ src: c.uid, out: o.id, a, b, offset: o.offset ?? 0, up: fade(withAlpha(col(o.upColor), 0.16)), down: fade(withAlpha(col(o.downColor), 0.16)) });
+          const op = st.opacity ?? 16;
+          if (a && b) clouds.push({ src: c.uid, out: o.id, a, b, offset: o.offset ?? 0, up: fade(tint(st.color ?? col(o.upColor), op)), down: fade(tint(st.color2 ?? col(o.downColor), op)) });
         } else if (o.kind === 'labels') {
           const hf = o.hideFailedRuns;
           const counts = hf && r.lines[hf.count];
           const values = hf && counts ? dropFailedRuns(r.lines[o.id], counts, hf.length, inp.provisionalFrom) : r.lines[o.id];
-          columns.push({ src: c.uid, out: o.id, values, row: o.row, posColor: col(o.posColor), negColor: col(o.negColor), mutedAbove: o.mutedAbove, provisionalFrom: inp.provisionalFrom });
+          // a side drawn with a style group takes that group's settings (one "Buy setup" style for the counts and the 9)
+          const ps = o.posGroup ? (c.style[`g:${o.posGroup}`] ?? {}) : st;
+          const ns = o.negGroup ? (c.style[`g:${o.negGroup}`] ?? {}) : st;
+          const posColor = tint((o.posGroup ? ps.color : st.color) ?? col(o.posColor), ps.opacity);
+          const negColor = tint((o.negGroup ? ns.color : st.color2) ?? col(o.negColor), ns.opacity);
+          const scale = (x: { font?: number }) => (x.font ? x.font / TEXT_FONT : undefined);
+          columns.push({ src: c.uid, out: o.id, values, row: o.row, posColor, negColor, posHidden: !shown(ps), negHidden: !shown(ns), posScale: scale(ps), negScale: scale(ns), mutedAbove: o.mutedAbove, provisionalFrom: inp.provisionalFrom });
         }
       }
       // horizontal reference lines on the study's first series
       const e = this.entries.get(c.uid);
       if (e && firstSeries && !e.priceLines.length)
         for (const o of outs) if (o.kind === 'hline') e.priceLines.push(firstSeries.createPriceLine({ price: o.value, color: col(o.color), lineWidth: 1, lineStyle: lineStyleOf(o.style), axisLabelVisible: false, title: '' }));
-      if (e) outs.filter((o) => o.kind === 'hline').forEach((o, j) => e.priceLines[j]?.applyOptions({ color: fade(col((o as { color: string }).color)) }));
+      if (e)
+        outs.forEach((o) => {
+          if (o.kind !== 'hline') return;
+          const j = outs.filter((x) => x.kind === 'hline').indexOf(o);
+          const hs = c.style[o.id] ?? {};
+          e.priceLines[j]?.applyOptions({ color: fade(tint(hs.color ?? col(o.color), hs.opacity)), lineStyle: lineStyleOf(hs.dash ?? o.style), lineVisible: shown(hs) });
+        });
       // markers — a count relabelled later on the same bar and row (a concurrent Combo countdown known only at its
       // setup's 9) replaces the earlier count instead of stacking under it
       const countAt = new Map<string, number>();
       for (const m of r.markers) {
         if (m.i >= n) continue;
+        const ms = c.style[groupKey('text', m.group, m.color)];
+        if (!shown(ms)) continue;
         const key = /^\d+$/.test(m.text) && m.price === undefined ? `${m.i}|${m.pos}|${m.row ?? 0}` : '';
         const prev = key ? countAt.get(key) : undefined;
-        const item = { i: m.i, text: m.text, pos: m.pos, color: col(m.color), row: m.row ?? 0, size: m.size ?? 1, style: m.style ?? 'solid', provisional: m.provisional, price: m.price, src: c.uid, tip: m.tooltip, signal: m.signal };
+        const item = { i: m.i, text: m.text, pos: m.pos, color: tint(ms?.color ?? col(m.color), ms?.opacity), row: m.row ?? 0, size: m.size ?? 1, style: m.style ?? 'solid', provisional: m.provisional, price: m.price, src: c.uid, tip: m.tooltip, signal: m.signal, scale: ms?.font ? ms.font / TEXT_FONT : undefined };
         if (prev !== undefined) marks[prev] = item;
         else {
           if (key) countAt.set(key, marks.length);
@@ -379,27 +398,38 @@ export class StudyRenderer {
       // geometry
       const g = r.geometry;
       // the engine names a segment's dash `style`; the primitive reads `dash`
-      for (const s of g.segments ?? []) segments.push({ ...s, dash: s.style, color: fade(col(s.color)), src: c.uid });
-      // pivots carrying their own colour (D-Wave up vs down) split into one path per contiguous colour run
+      for (const s of g.segments ?? []) {
+        const ss = c.style[groupKey('line', s.group, s.color)];
+        if (!shown(ss)) continue;
+        segments.push({ ...s, dash: ss?.dash ?? s.style, width: ss?.width ?? s.width, color: fade(tint(ss?.color ?? col(s.color), ss?.opacity)), src: c.uid });
+      }
+      // pivots carrying their own colour or group (D-Wave up vs down) split into one path per contiguous run
       const piv = g.pivots ?? [];
+      const pcOf = (p: (typeof piv)[number]) => p.color ?? g.polylineColor ?? 'accent';
       for (let a = 0; a < piv.length; ) {
-        const pc = piv[a].color ?? g.polylineColor ?? 'accent';
+        const pc = pcOf(piv[a]);
+        const k = groupKey('path', piv[a].group, pc);
         let b = a + 1;
-        while (b < piv.length && (piv[b].color ?? g.polylineColor ?? 'accent') === pc) b++;
-        paths.push({ points: piv.slice(a, b), color: fade(col(pc)), src: c.uid });
+        while (b < piv.length && pcOf(piv[b]) === pc && groupKey('path', piv[b].group, pcOf(piv[b])) === k) b++;
+        const ps = c.style[k];
+        if (shown(ps)) paths.push({ points: piv.slice(a, b), color: fade(tint(ps?.color ?? col(pc), ps?.opacity)), width: ps?.width, font: ps?.font, src: c.uid });
         a = b;
       }
       for (const t of g.timeMarks ?? []) {
+        const ts = c.style[groupKey('time', t.group, t.color ?? 'muted')];
+        if (!shown(ts)) continue;
         // projected marks carry their date: the point of a forward time mark is when it lands
         const at = t.i >= n ? tm.displayAt(t.i) : null;
         const label = at === null ? t.label : `${t.label} · ${shortDate(at, intraday, new Date(at * 1000).getUTCFullYear() !== lastYear)}`;
-        timeMarks.push({ ...t, label, color: fade(col(t.color ?? 'muted')), src: c.uid });
+        timeMarks.push({ ...t, label, color: fade(tint(ts?.color ?? col(t.color ?? 'muted'), ts?.opacity)), src: c.uid });
         marksAhead = Math.max(marksAhead, t.i - (n - 1));
       }
       for (const s of g.segments ?? []) ahead = Math.max(ahead, s.i2 - (n - 1));
-      for (const fa of g.fans ?? []) {
-        const fc = col(fa.color);
-        fans.push({ src: c.uid, i0: fa.i0, p0: fa.p0, mid: fa.mid, bands: fa.bands.map((b, k) => ({ ...b, fill: fade(withAlpha(fc, k === 0 ? 0.1 : 0.14)) })), color: fade(fc), label: fa.label });
+      const fs = c.style['g:fan'];
+      for (const fa of shown(fs) ? (g.fans ?? []) : []) {
+        const fc = fs?.color ?? col(fa.color);
+        const k0 = (fs?.opacity ?? 100) / 100;
+        fans.push({ src: c.uid, i0: fa.i0, p0: fa.p0, mid: fa.mid, bands: fa.bands.map((b, k) => ({ ...b, fill: fade(withAlpha(fc, (k === 0 ? 0.1 : 0.14) * k0)) })), color: fade(tint(fc, fs?.opacity)), label: fa.label });
         marksAhead = Math.max(marksAhead, fa.i0 + fa.mid.length - (n - 1));
       }
       for (const gh of g.ghosts ?? []) ghosts.push(faded ? { ...gh, faded } : gh);
