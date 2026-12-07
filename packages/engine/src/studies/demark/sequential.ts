@@ -289,7 +289,7 @@ export function sequentialStep(
           i >= 2 ? `${f(cfg.countdownMode === 'standard' ? x.c[i] : s > 0 ? x.l[i] : x.h[i])} vs ${f(s > 0 ? x.l[i - 2] : x.h[i - 2])} · count ${side.cd.count}` : '',
         );
       const N = cfg.countdownLength;
-      // Concurrent countdowns share one label slot per bar: show the most advanced count (reference chart, VERIFY_LOG note 8).
+      // Concurrent countdowns share one label slot per bar: show the most advanced count (reference chart, VERIFY_LOG note 9).
       let shown = 0;
       let done13: Countdown | null = null;
       let deferred = '';

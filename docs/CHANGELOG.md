@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- **Large 9s and 13s** (Settings → *Setup 9s and countdown 13s*): an option to draw DeMark-style setup 9s and countdown 13s
+  in large bold digits with arrows on perfected setups, so they stand out like they do on the reference charts. Engine
+  markers carry a `signal` role (`setup`, `countdown`, `perfection`) that the chart uses to pick them out.
 - **AI analyst keeps, saves and searches briefings.** The last briefing (its question, text and key levels) is held in the
   panel across tab switches, phone navigation and reloads until you ask for a new one. Streaming carries on while the panel
   is hidden. **Save** adds it to a library (up to 500), or turn on *Save every briefing*. The **Saved** tab searches
@@ -66,6 +69,12 @@
 - **D-Wave wave C sits on the extreme of the move:** breaking wave A now confirms C (`DWAVE_C_LOCKED` still fires on
   that bar), and the C label keeps following new lows (highs for a down sequence) until the next sequence's wave 1 begins,
   matching Symbolik (VERIFY_LOG note 8). New setting *Wave C label* (`cLabel`); `firstBreak` restores the old placement.
+- **DeMark-style studies checked against a BTC weekly reference chart** (VERIFY_LOG note 9). Sequential and Combo now run
+  **concurrent countdowns**: a later setup that does not recycle the running countdown starts its own, and each bar shows
+  the highest count (`concurrentCountdowns`, default on). Combo defaults to **version 2**, with a bar-13 rule that lets the
+  close tie the prior close if it is at or below the low two bars back (`v2Last`); this also resolves the SPX 2011-10-04
+  Combo 13. All five Sequential 13s and three of four Combo 13s on the reference now match. Each new rule is a setting, so
+  the old behaviour stays one switch away.
 - **D-Wave colours and label spacing:** up sequences draw red and down sequences green (each pivot carries its own colour,
   so one study can draw two colours). Wave labels and `+` marks now sit beyond the counts and markers stacked on that bar
   instead of a fixed 8 px from the high or low, so they no longer print over Sequential/Combo numbers.

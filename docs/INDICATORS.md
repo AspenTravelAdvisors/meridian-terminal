@@ -76,6 +76,11 @@ If a new same-direction setup completes while a countdown is active, compare set
   (`recycleOnLongSetup`, default on; `recycleSetupCount`, default 22). Sequential restarts from that bar; Combo from the
   setup's bar 1.
 - Otherwise keep the original countdown. Config `recycleMode: 'size' | 'never' | 'always'`. Draw `R` on a recycle.
+- **Concurrent countdowns** (`concurrentCountdowns`, default on; ⚠ VERIFY, reference chart, VERIFY_LOG note 9): a later
+  same-direction setup that does not recycle the active countdown starts **its own** countdown beside it, instead of being
+  ignored. Each countdown counts, cancels and completes on its own (at most 6 per side; the oldest is dropped). The recycle
+  test compares the new setup with the **newest** countdown. Each bar shows one number: the highest count among the running
+  countdowns, and one 13 when any of them completes. Off = the single-countdown behaviour (later setups are ignored).
 
 ### 1.8 Risk levels [MED]
 - **Setup buy risk:** find the bar with the lowest True Low among setup bars, then `risk = TL − TR` of that bar.
@@ -92,7 +97,13 @@ If a new same-direction setup completes while a countdown is active, compare set
   2. `L[i] < L[i-1]`
   3. `C[i] < C[i-1]`
   4. `C[i] <` close of the previous Combo countdown bar (first countdown bar: skip this test)
-- **Version 2 (less strict)**, config `comboVersion: 'strict' | 'v2'`: from countdown 11 onward, a bar only needs a close below the previous countdown bar's close.
+- **Version 2 (less strict)**, config `comboVersion: 'strict' | 'v2'` (default `v2`): from countdown 11 onward, a bar only
+  needs a close below the previous countdown bar's close.
+- **Version 2 bar 13** (`v2Last`, default `closeVsLow2`; ⚠ VERIFY, reference charts, VERIFY_LOG note 9): the bar that would
+  complete the count instead needs `C[i] ≤ L[i-2]` and `L[i] ≤` close of the previous countdown bar. The close may tie or
+  exceed the prior close. `closeOnly` keeps the plain v2 test for bar 13 too.
+- Countdowns run concurrently, as in §1.7. A countdown starting at setup bar 1 is counted back over the setup bars once the
+  setup completes. A bar that already shows a number keeps the higher one.
 - Cancellation, recycling and the 12-bar rule: reuse the §1.5–§1.7 machinery with independent config. Intersection and
   8 vs 5 are Sequential-only.
 - Signals `COMBO_BUY_13`, `COMBO_SELL_13`. Render Combo numbers in a different color/position than Sequential so both can show at once.

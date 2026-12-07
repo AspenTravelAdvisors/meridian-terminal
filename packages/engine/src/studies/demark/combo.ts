@@ -39,7 +39,7 @@ export const comboSchema = z.object({
     group: 'Countdown',
     description:
       'closeVsLow2: the last bar needs a close at or below the low two bars earlier and a low at or below the previous countdown close (buy; sell mirrors) · closeOnly: a close below the previous countdown close, like bars 11–12.',
-    verify: 'INDICATORS §2 (reference charts, VERIFY_LOG note 8)',
+    verify: 'INDICATORS §2 (reference charts, VERIFY_LOG note 9)',
   }),
   countdownLength: int(13, 5, 30, { title: 'Countdown length', group: 'Countdown' }),
   reactionBars: int(12, 1, 50, {
@@ -89,7 +89,7 @@ export function comboCond(cfg: ComboCfg, cd: Countdown, x: SeriesCtx, s: Sg, i: 
   const c = mC(x, s, i);
   const beatsPrev = !Number.isFinite(cd.lastClose) || c < cd.lastClose;
   if (cfg.comboVersion === 'v2' && cd.count >= cfg.v2From - 1) {
-    // The final bar: close at/below the low two bars earlier and a low at/below the previous countdown close (VERIFY_LOG note 8).
+    // The final bar: close at/below the low two bars earlier and a low at/below the previous countdown close (VERIFY_LOG note 9).
     if (cfg.v2Last === 'closeVsLow2' && cd.count === cfg.countdownLength - 1) return c <= mL(x, s, i - 2) && mL(x, s, i) <= cd.lastClose;
     return beatsPrev;
   }
@@ -175,7 +175,7 @@ export function comboStep(cfg: ComboCfg, st: ComboState, x: SeriesCtx, w: Writer
     } else if (from && (!newest || cfg.concurrentCountdowns)) fresh = pushCountdown(side.cds, from, from.i1);
     // Combo countdown begins on setup bar 1: evaluate bars 1…i−1 retroactively now that the setup is known…
     if (fresh) for (let j = fresh.startI; j < i; j++) showCount(cfg, side, s, j, evalBar(cfg, side, fresh, x, s, j, w, P), w);
-    // …then this bar on every countdown, labelled once with the most advanced count (VERIFY_LOG note 8).
+    // …then this bar on every countdown, labelled once with the most advanced count (VERIFY_LOG note 9).
     let top = 0;
     for (const cd of side.cds) top = Math.max(top, evalBar(cfg, side, cd, x, s, i, w, P));
     showCount(cfg, side, s, i, top, w);

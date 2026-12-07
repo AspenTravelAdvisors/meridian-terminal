@@ -73,7 +73,7 @@ export const countdownMgmtShape = {
     group: 'Recycling',
     description:
       'A new same-direction setup that does not recycle the running countdown starts its own countdown alongside it; each bar shows the most advanced count. Off: the new setup is ignored.',
-    verify: 'INDICATORS §1.7 (reference chart, VERIFY_LOG note 8)',
+    verify: 'INDICATORS §1.7 (reference chart, VERIFY_LOG note 9)',
   }),
 };
 
