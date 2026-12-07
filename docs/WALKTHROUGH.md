@@ -370,6 +370,11 @@ price flip happened within 3 bars either side. That keeps the chart to the handf
   for one). Without it you still get the industry and market-wide calendar. The calendar is built in and updated with the
   app; it does not stream live headlines.
 
+**Large 9s and 13s** (Settings → *Setup 9s and countdown 13s* → *Large, with perfection arrows*): draws completed setup 9s
+and countdown 13s (Sequential and Combo) in large bold digits so they stand out from the small running counts. A perfected 9
+gets an arrow beyond it (▼ over a sell 9, ▲ under a buy 9), and a perfection that arrives after the 9 is drawn as an arrow
+alone. *Compact* (the default) keeps the small boxed style.
+
 ---
 
 ## Ichimoku and the standard library

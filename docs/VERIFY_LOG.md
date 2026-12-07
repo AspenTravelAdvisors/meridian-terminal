@@ -19,6 +19,8 @@ existed.
 | 2026-10-27 | DeMark-style Sequential | 8-vs-5 deferral (`cd8Qualifier`) | off (elective): would-be 8 needs low ≤ CD5 close, else "+" | `symbolik.test.ts` › elective 8-vs-5 deferral | Symbolik help ¹ ² | **added** |
 | 2026-10-27 | DeMark-style Sequential / Combo | 12-bar rule (`reactionBars`) | 12 — the 13 status chip stays up for 12 bars | `symbolik.test.ts` › 12-bar reaction window | Symbolik help ¹ ² | **added** |
 | 2026-10-27 | DeMark-style Combo | Version 2 threshold (`v2From`) | bar 11+ (only a lower close than the previous countdown bar) | `demark.test.ts` › v2 relaxes the rules from countdown 11 | Symbolik descriptions ² | **confirmed** — v1 keeps the same rules throughout (our `strict`); v2 relaxes bars 11–13; the default v2 variant compares closes |
+| 2026-12-07 | DeMark-style Sequential / Combo | Concurrent countdowns (`concurrentCountdowns`) | **on**: a later setup that does not recycle starts its own countdown (max 6 per side); each bar shows the highest count | `sequential.test.ts` › concurrent oracle over random walks; `demark.test.ts` › Combo labels | Symbolik reference chart (note 9) | **fixed** — later setups were ignored while a countdown ran. Off restores that |
+| 2026-12-07 | DeMark-style Combo | Default version (`comboVersion`) and v2 bar 13 (`v2Last`) | **`v2`** / **`closeVsLow2`**: bar 13 needs C ≤ low 2 bars back and low ≤ previous countdown close | `demark.test.ts` › v2 bar 13… | Symbolik reference charts (notes 6, 9) | **fixed** — default was `strict`; bar 13 used the plain v2 close test. Resolves note 6 (b). `closeOnly` keeps the old test |
 | 2026-10-27 | DeMark-style D-Wave | Basis / N-bar test (`basis`, `nBarTest`) | **`highLow`** / **`atLeastPriorN`** (wave 1 = a high at or above the previous 13 highs) | `demark.test.ts` › an N-bar high is a high at or above…; `verify.test.ts` | Symbolik descriptions ² | **fixed** — was closes, strictly above N − 1. "Close-based 21/13/8" kept as a preset |
 | 2026-10-27 | DeMark-style D-Wave | Lookback ladder (`lbOrigin…lbC`) | 21/13/8/21/13/21/13/8/21 | `verify.test.ts` › D-Wave ladder | Symbolik descriptions ² | wave 1 = 13 **confirmed**; the rest open (reference only says the later waves use Fibonacci lookbacks) |
 | 2026-10-27 | DeMark-style D-Wave | "+" first-recognition mark | drawn where a wave was first recognised when its end later shifts right | `demark.test.ts` › shifts wave 2 right… | Symbolik descriptions ² | **added** |
@@ -77,8 +79,8 @@ existed.
    - **Still open, not changed:**
      - (a) NVDA: after "+" on 07-10 the vendor prints 13 on 07-11, whose close (127.40) is below the high two bars
        earlier (133.82). Only the 13-vs-8 test passes there.
-     - (b) SPX 2011-10-04 Combo 13 (close 1123.95 above the prior close and the prior countdown close): neither `strict`
-       nor `v2` produces it.
+     - (b) ~~SPX 2011-10-04 Combo 13 (close 1123.95 above the prior close and the prior countdown close): neither `strict`
+       nor `v2` produces it.~~ Resolved 2026-12-07 by the v2 bar-13 rule (`v2Last`, note 9).
      - (c) SPX 2018: an arrow on 04-02 for the 03-27 buy setup, despite a flip on 03-29 (deferred perfection survives a
        flip).
      - (d) Display: the vendor hides failed setups (done 2026-10-29: `showFailedSetups`, default off) and counts past 9, removes cancelled or recycled countdown numbers, and
@@ -100,3 +102,19 @@ existed.
    wave A (about 78k). Taken with note 7, the vendor treats the break of wave A as confirmation and keeps the C label on the
    extreme of the move. Meridian now does the same by default (`cLabel: 'trailExtreme'`): C trails new extremes until the
    next sequence's wave 1 begins; `DWAVE_C_LOCKED` still fires on the break bar. `firstBreak` keeps the old placement.
+9. **Reference-chart check, BTC weekly (2026-12-07).** Brian sent Symbolik's Coinbase BTCUSD weekly chart (to the week of
+   2026-12-07) next to Meridian's. Meridian's bars were rebuilt as Monday-start UTC weeks from Coinbase daily candles.
+   - **Sequential:** the vendor's five 13s (weeks of 2022-04-18, 2022-06-20, 2024-05-13, 2024-11-11, 2025-07-14) now all
+     match. Three of them come from a second countdown that a later, non-recycling setup started while the first was still
+     running, and the vendor labels each bar with the highest running count (`concurrentCountdowns`).
+   - **Combo:** the 13s of 2022-09-26, 2024-04-01 and 2025-09-29 match. They need version 2 and a bar-13 test that lets the
+     close tie or beat the prior close as long as it is at or below the low two bars back (`v2Last`).
+   - **D-Wave:** the 2021–22 up-sequence's C at the 2022-11-21 low matches (`cLabel: trailExtreme`). ⚠ Open: the vendor
+     also draws the latest up-sequence's C on the current bar (≈ 40,811), but `trailExtreme` stops C at the 2026-02-02 low
+     (≈ 60,001) because the next sequence's wave 1 starts in May 2026. Trailing C until the next sequence reaches wave 3
+     would match this chart, but note 8's rule (stop at the next wave 1) came from the BTC 1D reference. Unchanged until
+     Brian decides.
+   - **Still open:** the vendor's Combo 13 in the week of 2025-07-07 needs the countdown from the 2024-04-01 setup to
+     survive the 2024-11-18 setup, whose size ratio is 1.30. That is inside the 100–200 % recycle window, and the BTC 2017
+     reference (ratio 1.915) needs that window to recycle. Unchanged until another reference separates the two cases.
+     The vendor also shows D-Wave in both directions at once; Meridian's `direction: auto` shows one.
