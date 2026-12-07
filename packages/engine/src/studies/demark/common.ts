@@ -66,6 +66,13 @@ export const countdownMgmtShape = {
     description: 'Recycle when the new setup is 100% to factor × 100% the size of the prior one.',
     verify: 'INDICATORS §1.7',
   }),
+  recycleMin: num(1, 1, 5, {
+    title: 'Recycle minimum',
+    group: 'Recycling',
+    step: 0.001,
+    description: 'The new setup must be at least this many times the size of the prior one to recycle (1 = 100%).',
+    verify: 'INDICATORS §1.7',
+  }),
   recycleOnLongSetup: bool(true, { title: 'Recycle when a later setup runs long', group: 'Recycling', verify: 'INDICATORS §1.7' }),
   recycleSetupCount: int(22, 10, 60, { title: 'Long-setup recycle count', group: 'Recycling', verify: 'INDICATORS §1.7' }),
   concurrentCountdowns: bool(true, {
@@ -269,7 +276,7 @@ export function shouldRecycle(cfg: CdMgmtCfg, cd: Countdown, setup: SetupInfo): 
     case 'always':
       return true;
     case 'size':
-      return setup.size >= cd.size && setup.size <= cfg.recycleFactor * cd.size;
+      return setup.size >= cfg.recycleMin * cd.size && setup.size <= cfg.recycleFactor * cd.size;
   }
 }
 

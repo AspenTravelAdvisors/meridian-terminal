@@ -8,12 +8,12 @@ import { type AnyStudyDef, STUDIES, combo, defaultsOf, demarker2, differential, 
 describe('⚠ VERIFY defaults are pinned', () => {
   it('Sequential: TDST over all setup bars, CD13 low vs CD8 close, recycle at 100–200% or a 22-bar setup, whole-bar TDST cancel', () => {
     const d = defaultsOf(sequential);
-    expect(d).toMatchObject({ tdstMode: 'allSetupBars', cd13Qualifier: 'low_vs_cd8_close', recycleMode: 'size', recycleFactor: 2, recycleOnLongSetup: true, recycleSetupCount: 22, cancelOnOppositeSetup: true, cancelOnTdstBreak: true, tdstCancelTest: 'trueExtreme', tdstBreakQualifier: false, cd8Qualifier: false, reactionBars: 12 });
+    expect(d).toMatchObject({ tdstMode: 'allSetupBars', cd13Qualifier: 'low_vs_cd8_close', recycleMode: 'size', recycleMin: 1, recycleFactor: 2, recycleOnLongSetup: true, recycleSetupCount: 22, cancelOnOppositeSetup: true, cancelOnTdstBreak: true, tdstCancelTest: 'trueExtreme', tdstBreakQualifier: false, cd8Qualifier: false, reactionBars: 12 });
   });
 
-  it('Combo: same cancellation and recycling defaults as Sequential, and no intersection (Sequential only)', () => {
+  it('Combo: same cancellation and recycling defaults as Sequential except a 161.8% recycle minimum, and no intersection', () => {
     const d = defaultsOf(combo) as Record<string, unknown>;
-    expect(d).toMatchObject({ recycleFactor: 2, recycleOnLongSetup: true, recycleSetupCount: 22, tdstCancelTest: 'trueExtreme', reactionBars: 12 });
+    expect(d).toMatchObject({ recycleMin: 1.618, recycleFactor: 2, recycleOnLongSetup: true, recycleSetupCount: 22, tdstCancelTest: 'trueExtreme', reactionBars: 12 });
     expect(d).not.toHaveProperty('requireIntersection');
   });
 
@@ -27,8 +27,9 @@ describe('⚠ VERIFY defaults are pinned', () => {
     expect(d).toMatchObject({ basis: 'highLow', nBarTest: 'atLeastPriorN' });
   });
 
-  it('D-Wave: wave C trails the move to its extreme after passing wave A', () => {
-    expect(defaultsOf(dwave).cLabel).toBe('trailExtreme');
+  it('D-Wave: wave C trails the move to its extreme until the next sequence reaches wave 3; both directions shown', () => {
+    expect(defaultsOf(dwave).cLabel).toBe('untilWave3');
+    expect(defaultsOf(dwave).direction).toBe('both');
   });
 
   it('Propulsion: ratio 0.236, trigger P + M, target P + 2M', () => {

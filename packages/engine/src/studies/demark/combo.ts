@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { bool, choice, int } from '../../core/params';
+import { bool, choice, int, num } from '../../core/params';
 import type { SeriesCtx, StudyDef, StudyStatus, Writer } from '../../core/types';
 import {
   type Countdown,
@@ -48,6 +48,15 @@ export const comboSchema = z.object({
     description: '12-bar rule: a reversal should follow a 13 within this many bars; the status chip stays up for the window.',
   }),
   ...countdownMgmtShape,
+  // Combo-only default: the BTC weekly reference keeps a countdown running past a setup 1.30× its size, while the BTC 2017
+  // reference recycles at 1.915× — any minimum in between fits both (VERIFY_LOG note 9)
+  recycleMin: num(1.618, 1, 5, {
+    title: 'Recycle minimum',
+    group: 'Recycling',
+    step: 0.001,
+    description: 'The new setup must be at least this many times the size of the prior one to recycle (1 = 100%).',
+    verify: 'INDICATORS §2 recycling (reference charts, VERIFY_LOG note 9)',
+  }),
   showSetup: bool(false, { title: 'Show setup counts', group: 'Display', description: 'Off by default so Sequential and Combo can share a chart.' }),
   showCountdown: bool(true, { title: 'Show combo countdown', group: 'Display' }),
   markerRow: int(2, 0, 5, { title: 'Marker row', group: 'Display', description: 'Stacking row so Combo numbers sit beyond Sequential’s.' }),
