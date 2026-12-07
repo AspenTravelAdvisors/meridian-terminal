@@ -14,6 +14,7 @@ existed.
 | 2026-10-27 | DeMark-style Sequential | CD13 qualifier (`cd13Qualifier`) | `low_vs_cd8_close` (bar 13 low ≤ close of CD bar 8, else deferred "+") | `sequential.test.ts` › defers bar 13 with "+"… | Symbolik help ¹ ² | **confirmed** — buy 13 low ≤ CD8 close (sell: high ≥), "+" on deferral |
 | 2026-10-27 | DeMark-style Sequential / Combo | Cancellation (`cancelOnOppositeSetup`, `cancelOnTdstBreak`, `tdstCancelTest`) | on / on / **`trueExtreme`** (buy: true low above TDST resistance) | `symbolik.test.ts` › TDST cancellation uses the whole bar; Sequential oracle | Symbolik help ¹ ² | **fixed** — was `close`; `close` stays an option |
 | 2026-10-27 | DeMark-style Sequential | Intersection (`requireIntersection`, `intersectionScope`) | off / `anyLaterBar` — when on, *postpones* the countdown start until a bar's high reaches the low of a setup bar ≥ 3 bars earlier | `symbolik.test.ts` › elective intersection postpones the countdown start | Symbolik help ¹ ² | **fixed** — replaces `cancelOnIntersectionFailure` (which blocked the countdown and tested bars 8–9 vs 1–3 only). Removed from Combo (Sequential-only per reference). Extension bars count as setup bars while waiting (reference chart, note 6). ⚠ open: whether non-setup bars may confirm (`intersectionScope`) |
+| 2026-12-07 | DeMark-style Combo | Recycle minimum (`recycleMin`) | **1.618** for Combo (recycle at 161.8–200%); Sequential stays 1 | `demark.test.ts` › recycle window…; `verify.test.ts` | Symbolik reference charts (note 9; note 6 BTC 2017) | **fixed** — a 1.30× setup recycled the countdown behind the vendor's 2025-07-07 weekly Combo 13. ⚠ open: the references only bracket the threshold between 1.30 and 1.915 |
 | 2026-10-27 | DeMark-style Sequential / Combo | Recycling (`recycleFactor`, `recycleMode`, `recycleOnLongSetup`, `recycleSetupCount`) | **2.0** (100–200%), `size`, **on**, **22** | `symbolik.test.ts` › Recycling…; Sequential oracle | Symbolik help ¹ ² | **fixed** — was 1.618 and an off-by-default 18-bar toggle; the long-setup rule only applies to a *later* setup |
 | 2026-10-27 | DeMark-style Sequential / Combo | Perfection test | buy: bar 8 or 9 low **<** min(bar 6, bar 7 low) | `symbolik.test.ts` › a tie with bars 6–7 does not perfect the 9 | Symbolik descriptions ² | **fixed** — was ≤ |
 | 2026-10-27 | DeMark-style Sequential | 8-vs-5 deferral (`cd8Qualifier`) | off (elective): would-be 8 needs low ≤ CD5 close, else "+" | `symbolik.test.ts` › elective 8-vs-5 deferral | Symbolik help ¹ ² | **added** |
@@ -25,6 +26,7 @@ existed.
 | 2026-10-27 | DeMark-style D-Wave | Lookback ladder (`lbOrigin…lbC`) | 21/13/8/21/13/21/13/8/21 | `verify.test.ts` › D-Wave ladder | Symbolik descriptions ² | wave 1 = 13 **confirmed**; the rest open (reference only says the later waves use Fibonacci lookbacks) |
 | 2026-10-27 | DeMark-style D-Wave | "+" first-recognition mark | drawn where a wave was first recognised when its end later shifts right | `demark.test.ts` › shifts wave 2 right… | Symbolik descriptions ² | **added** |
 | 2026-10-29 | DeMark-style D-Wave | Re-evaluation when wave 2 shifts right | wave 1 moves to the old wave-3 peak (highest high since wave 1 began) | `demark.test.ts` › re-evaluates wave 1 to the old wave-3 peak… | Symbolik reference chart (note 7) | **fixed** — wave 1 used to stay put, then "extend" to a lower, later high |
+| 2026-12-07 | DeMark-style D-Wave | Wave C label placement (`cLabel`) and directions shown (`direction`) | **`untilWave3`** — C keeps trailing new extremes until the next sequence reaches wave 3 / **`both`** | `demark.test.ts` › places wave C at the extreme of the move…; `verify.test.ts` | Symbolik reference charts (notes 7–9) | **fixed** — `trailExtreme` stopped C at the next wave 1, which misses the BTC weekly C (note 9); `direction` was `auto` (one sequence) |
 | 2026-11-23 | DeMark-style D-Wave | Wave C label placement (`cLabel`) | **`trailExtreme`** — breaking wave A confirms C (signal on that bar); the label follows the move to its extreme until the next sequence's wave 1 | `demark.test.ts` › places wave C at the extreme of the move…; `verify.test.ts` | Symbolik reference charts (notes 7–8) | **fixed** — C used to freeze on the first bar past wave A; kept as `firstBreak` |
 | 2026-10-27 | DeMark-style Propulsion | Ratio / construction (`propulsionRules`) | 0.236 ratio, trigger P + M, target P + 2M, level-2 points, swing-high reference, pullback above A | `verify.test.ts`; `demark.test.ts` › projects trigger P + M and target P + 2M | Symbolik descriptions ² | open — reference names a Momentum level and an Exhaustion level (matches our trigger/target), but gives no formula |
 | 2026-10-27 | DeMark-style Lines | Breakout qualifiers Q1–Q3 (`useQ1..3`) | all on | `demark.test.ts` › draws a supply line…flags a break | Symbolik descriptions ² | open — reference adds a third **Cancelled** line state; qualifier and cancel rules not given |
@@ -109,12 +111,14 @@ existed.
      running, and the vendor labels each bar with the highest running count (`concurrentCountdowns`).
    - **Combo:** the 13s of 2022-09-26, 2024-04-01 and 2025-09-29 match. They need version 2 and a bar-13 test that lets the
      close tie or beat the prior close as long as it is at or below the low two bars back (`v2Last`).
-   - **D-Wave:** the 2021–22 up-sequence's C at the 2022-11-21 low matches (`cLabel: trailExtreme`). ⚠ Open: the vendor
-     also draws the latest up-sequence's C on the current bar (≈ 40,811), but `trailExtreme` stops C at the 2026-02-02 low
-     (≈ 60,001) because the next sequence's wave 1 starts in May 2026. Trailing C until the next sequence reaches wave 3
-     would match this chart, but note 8's rule (stop at the next wave 1) came from the BTC 1D reference. Unchanged until
-     Brian decides.
-   - **Still open:** the vendor's Combo 13 in the week of 2025-07-07 needs the countdown from the 2024-04-01 setup to
-     survive the 2024-11-18 setup, whose size ratio is 1.30. That is inside the 100–200 % recycle window, and the BTC 2017
-     reference (ratio 1.915) needs that window to recycle. Unchanged until another reference separates the two cases.
-     The vendor also shows D-Wave in both directions at once; Meridian's `direction: auto` shows one.
+   - **Combo 2025-07-07:** the vendor's 13 comes from the 2024-04-01 setup's countdown running on beside the one the
+     2024-11-18 setup starts. That setup is 1.30× the size, inside the 100–200 % window, so it used to recycle the older
+     countdown. The BTC 2017 reference recycles at 1.915×. A Combo recycle minimum anywhere between the two fits every
+     reference (all golden fixtures pass; Sequential's weekly 13s are unchanged at any value in that range); the default is
+     161.8 % (`recycleMin`). All four Combo 13s now match.
+   - **D-Wave:** the vendor draws both directions at once (now the default, `direction: both`). The 2021–22 up-sequence's C
+     sits at the 2022-11-21 low, and the latest one on the 40,811 low (week of 2026-11-30). `trailExtreme` (note 8) stopped
+     that C at the 2026-02-02 low (≈ 60,001) because the next sequence started a wave 1 in May 2026 before falling below its
+     origin. C now trails until the next sequence reaches wave 3 (`cLabel: untilWave3`). Rechecked: the BTC 1D C of note 8
+     and the 4H C of note 7 (87,394 on 09-21) are unchanged. On 4H the earlier up-sequence's C now also trails to the 09-15
+     low, the bar where the vendor starts the next 0; the 4H screenshot does not show whether the vendor draws a C there.

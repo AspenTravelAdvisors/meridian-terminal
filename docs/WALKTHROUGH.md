@@ -206,9 +206,10 @@ near the same place, the two methods agree.
 A mechanical, Elliott-style wave labeller built from N-bar highs and lows (default ladder 21/13/8; wave 1 is a high at or
 above the previous 13 highs). It labels waves 0–5 and A–C, shifts waves when price forces it (for example, wave 2 moves right
 if wave 4 undercuts it), and confirms wave C when price trades below wave A's low. The C label then keeps following the move to its extreme
-until the next sequence's wave 1 begins. A **`+`** marks where a wave was first
-recognised before it shifted right. Up sequences are drawn in red and down sequences in green, and the wave labels sit past
-any counts or markers stacked on the same bar. A close-based preset is available. Use it to see **where in a larger advance or decline** you are. A setup 9 during wave 5
+until the next sequence reaches wave 3. A **`+`** marks where a wave was first
+recognised before it shifted right. Both directions are drawn at once: up sequences in red and down sequences in green. Where
+they share a leg (one sequence's 5 → A is the other's 0 → 1), the leg is drawn in alternating red and green dashes. The wave
+labels sit past any counts or markers stacked on the same bar. A close-based preset is available. Use it to see **where in a larger advance or decline** you are. A setup 9 during wave 5
 reads very differently from one during wave 3. The optional Fibonacci guides show the "ideal" retracement and extension zones.
 
 ### Propulsion ⚠
