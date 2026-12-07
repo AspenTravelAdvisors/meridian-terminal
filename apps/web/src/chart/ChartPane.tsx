@@ -539,7 +539,7 @@ function ChartSurface(p: SurfaceProps) {
         if (i >= 0 && i < n) extra.push({ i, text: '✎', pos: 'above', color: pal.warn, row: 7, size: 2, style: 'solid', src: 'journal', tip: note.body ? `${note.title} — ${note.body}` : note.title });
       }
     for (const sp of p.scriptPlots) for (const s of sp.signals) if (s.i < n) extra.push({ i: s.i, text: s.text, pos: s.dir === 'bear' ? 'above' : 'below', color: s.dir === 'bull' ? pal.bull : s.dir === 'bear' ? pal.bear : pal.info, row: 6, size: 1, style: 'solid', src: sp.uid, tip: s.id });
-    const ahead = r.render({ results: map, cfgs: p.cfgs, tm, pal, bars: display, provisionalFrom, hollowProvisional: settings.hollowProvisional, extraMarkers: extra, scriptPlots: p.scriptPlots, solo });
+    const ahead = r.render({ results: map, cfgs: p.cfgs, tm, pal, bars: display, provisionalFrom, hollowProvisional: settings.hollowProvisional, signalEmphasis: settings.signalEmphasis === 'large', extraMarkers: extra, scriptPlots: p.scriptPlots, solo });
     projAhead.current = ahead;
     // once per series (and again if a later result reaches further), widen a view that is following the newest bar so
     // projections (Exhaustion Window, Ichimoku time counts, the Forward Cone) and their dates are on screen; a view
@@ -561,7 +561,7 @@ function ChartSurface(p: SurfaceProps) {
       setPaneTops(chart.panes().map((pn) => (pn.getHTMLElement()?.getBoundingClientRect().top ?? top0) - top0));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.results, p.cfgs, p.scriptPlots, tm, settings.palette, settings.hollowProvisional, settings.showHeatStrip, notes, pane.symbol, solo]);
+  }, [p.results, p.cfgs, p.scriptPlots, tm, settings.palette, settings.hollowProvisional, settings.signalEmphasis, settings.showHeatStrip, notes, pane.symbol, solo]);
 
   // drawings
   useEffect(() => {

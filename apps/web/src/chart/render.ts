@@ -105,6 +105,8 @@ export interface RenderInput {
   bars: readonly Bar[];
   provisionalFrom: number;
   hollowProvisional: boolean;
+  /** draw DeMark-style 9s and 13s large, with perfection arrows */
+  signalEmphasis: boolean;
   extraMarkers: MarkerItem[];
   scriptPlots: { uid: string; overlay: boolean; plots: { title: string; color: string; values: number[]; style: string }[]; hlines: { value: number; title: string; color: string }[] }[];
   /** study uid picked in the legend: every other study fades back (like solo on a mixing board) */
@@ -360,9 +362,20 @@ export class StudyRenderer {
       if (e && firstSeries && !e.priceLines.length)
         for (const o of outs) if (o.kind === 'hline') e.priceLines.push(firstSeries.createPriceLine({ price: o.value, color: col(o.color), lineWidth: 1, lineStyle: lineStyleOf(o.style), axisLabelVisible: false, title: '' }));
       if (e) outs.filter((o) => o.kind === 'hline').forEach((o, j) => e.priceLines[j]?.applyOptions({ color: fade(col((o as { color: string }).color)) }));
-      // markers
-      for (const m of r.markers)
-        if (m.i < n) marks.push({ i: m.i, text: m.text, pos: m.pos, color: col(m.color), row: m.row ?? 0, size: m.size ?? 1, style: m.style ?? 'solid', provisional: m.provisional, price: m.price, src: c.uid, tip: m.tooltip });
+      // markers — a count relabelled later on the same bar and row (a concurrent Combo countdown known only at its
+      // setup's 9) replaces the earlier count instead of stacking under it
+      const countAt = new Map<string, number>();
+      for (const m of r.markers) {
+        if (m.i >= n) continue;
+        const key = /^\d+$/.test(m.text) && m.price === undefined ? `${m.i}|${m.pos}|${m.row ?? 0}` : '';
+        const prev = key ? countAt.get(key) : undefined;
+        const item = { i: m.i, text: m.text, pos: m.pos, color: col(m.color), row: m.row ?? 0, size: m.size ?? 1, style: m.style ?? 'solid', provisional: m.provisional, price: m.price, src: c.uid, tip: m.tooltip, signal: m.signal };
+        if (prev !== undefined) marks[prev] = item;
+        else {
+          if (key) countAt.set(key, marks.length);
+          marks.push(item);
+        }
+      }
       // geometry
       const g = r.geometry;
       // the engine names a segment's dash `style`; the primitive reads `dash`
@@ -404,6 +417,7 @@ export class StudyRenderer {
     this.levels.setData({ runs, segments, paths, timeMarks, profiles, clouds, fans, ghosts, last: n - 1 });
     this.markers.hollowProvisional = inp.hollowProvisional;
     this.markers.solo = solo;
+    this.markers.emphasis = inp.signalEmphasis;
     this.markers.setData(
       marks,
       columns,
