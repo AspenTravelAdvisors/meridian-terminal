@@ -484,6 +484,31 @@ export interface PivotPath {
   color: string;
   src?: string;
 }
+/** One drawn leg of a pivot path in screen space; `key` names it by its bar-and-price ends (lower bar first). */
+export interface PathLeg {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  key: string;
+}
+/** Legs of a pivot path: consecutive on-screen pivots, broken where a new sequence starts at its '0'. */
+export function pathLegs(p: PivotPath, xOf: (i: number) => number | null, yOf: (price: number) => number | null): PathLeg[] {
+  const out: PathLeg[] = [];
+  let prev: { i: number; price: number; x: number; y: number } | null = null;
+  p.points.forEach((pt, k) => {
+    const x = xOf(pt.i);
+    const y = yOf(pt.price);
+    if (x === null || y === null) return;
+    if (k > 0 && pt.label === '0') prev = null;
+    if (prev) {
+      const [u, v] = prev.i <= pt.i ? [prev, pt] : [pt, prev];
+      out.push({ x1: prev.x, y1: prev.y, x2: x, y2: y, key: `${u.i}|${u.price}|${v.i}|${v.price}` });
+    }
+    prev = { i: pt.i, price: pt.price, x, y };
+  });
+  return out;
+}
 /** A forecast fan past bar `i0` (step k is bar i0 + k + 1): nested bands, widest first, around a median path. */
 export interface FanShape {
   src?: string;
@@ -747,25 +772,51 @@ export class LevelsPrimitive extends BasePrimitive {
         end(f.bands[0].lo[n - 1], -3);
       }
     }
-    // pivot paths (D-Wave, ZigZag)
-    for (const p of this.paths) {
-      const pts = p.points;
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = 1.5;
+    // pivot paths (D-Wave, ZigZag). A leg drawn by two paths of different colours (a D-Wave up and down sequence sharing
+    // pivots) alternates their colours in dashes, so neither hides the other.
+    const legs = this.paths.map((p) => pathLegs(p, (i) => this.x(i), (v) => this.y(v)));
+    const colorsOf = new Map<string, string[]>();
+    legs.forEach((ls, k) => {
+      for (const l of ls) {
+        const cs = colorsOf.get(l.key);
+        if (!cs) colorsOf.set(l.key, [this.paths[k].color]);
+        else if (!cs.includes(this.paths[k].color)) cs.push(this.paths[k].color);
+      }
+    });
+    ctx.lineWidth = 1.5;
+    legs.forEach((ls, k) => {
+      ctx.strokeStyle = this.paths[k].color;
       ctx.beginPath();
-      let started = false;
-      pts.forEach((pt, k) => {
-        const x = this.x(pt.i);
-        const y = this.y(pt.price);
-        if (x === null || y === null) return;
-        if (k > 0 && pt.label === '0') started = false;
-        if (!started) {
-          ctx.moveTo(x, y);
-          started = true;
-        } else ctx.lineTo(x, y);
-      });
+      let lx = NaN;
+      let ly = NaN;
+      for (const l of ls) {
+        if (colorsOf.get(l.key)!.length > 1) continue;
+        if (l.x1 !== lx || l.y1 !== ly) ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        lx = l.x2;
+        ly = l.y2;
+      }
       ctx.stroke();
-    }
+    });
+    const DASH = 7;
+    const shared = new Set<string>();
+    for (const ls of legs)
+      for (const l of ls) {
+        const cs = colorsOf.get(l.key)!;
+        if (cs.length < 2 || shared.has(l.key)) continue;
+        shared.add(l.key);
+        cs.forEach((c, j) => {
+          ctx.strokeStyle = c;
+          ctx.setLineDash([DASH, DASH * (cs.length - 1)]);
+          ctx.lineDashOffset = -j * DASH;
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y1);
+          ctx.lineTo(l.x2, l.y2);
+          ctx.stroke();
+        });
+      }
+    ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
     // pivot dots and labels, laid out together so one sequence's labels never overprint another's
     ctx.font = '700 11px ui-sans-serif, system-ui, sans-serif';
     ctx.textAlign = 'center';
