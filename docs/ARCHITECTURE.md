@@ -123,6 +123,11 @@ the MTF matrix, the tester and background alerts all accept one without changes 
 - **Charts:** `ChartPane` connects data, engine and runtime. `ChartSurface` owns the Lightweight Charts instance, the series
   primitives (text markers, levels, heat strip, drawings) and the `DrawingController`. A small bus syncs crosshair and time
   across linked panes.
+- **Study style.** `chart/styleElements.ts` lists what a study draws as Style-tab sections: one per output id, plus style
+  groups. Markers, segments, pivots and time marks name a group in their `group` field, and `StudyDef.styleGroups` titles
+  those groups. Label columns name the groups for their two sides in `posGroup` and `negGroup`. Anything drawn without a
+  group is keyed by kind and colour (`g:text.bull`). `StudyRenderer` reads `StudyInstanceCfg.style[key]` with the same
+  keys. Groups are display-only: they never change a study's values or signals.
 - **Layout:** `dockview-react`, with the layout JSON persisted per workspace and saved layouts restoring both the grid and the
   docks.
 - **Two shells.** `App` picks `DesktopShell` (top bar, drawing rail, dock) or `MobileShell` (full-screen chart, bottom tabs,

@@ -141,9 +141,14 @@ Hovering a name with a mouse still shows the small icon buttons without soloing.
 Click the gear next to a study's name in the chart legend (or **Settings** on a soloed study) to open its settings:
 - **Inputs** are generated from the study's rules. A **⚠** badge marks rules still awaiting verification. **Presets** apply
   common variants, such as the crypto Ichimoku periods or the 70/30 zones for DeMarker.
-- **Style:** colours and widths for each output.
+- **Style:** one section for each thing the study draws, like the display settings in TradingView or Symbolik. Each
+  section has **Show**, **Colour** (swatch, hex and opacity %), and where they apply **Font size**, **Line width**,
+  **Line style** and **Plot type**. DeMark-style studies name their sections: Sequential and Combo have *Buy / Sell
+  setup* and *Buy / Sell countdown*, where one setting covers the 1–8 counts and the 9 or 13. D-Wave has *Up wave*, *Down
+  wave* and *Fibonacci guides*. Other studies get a section per plotted line, histogram, cloud or level, and their labels
+  and lines are grouped by colour (for example *Labels · bullish*). **Reset style** goes back to the theme palette.
 - **Visibility:** show the study only on certain timeframe buckets (minutes, hours, days, weeks, months).
-- **Save as default** applies these inputs to every new instance; **Defaults** resets them.
+- **Save as default** applies these inputs and this style to every new instance; **Defaults** resets the inputs.
 
 The **DeMark-style stack** template is built in (see `docs/STRATEGY.md`).
 
