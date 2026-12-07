@@ -176,6 +176,8 @@ export interface MarkerItem {
   /** study uid, or 'journal' */
   src?: string;
   tip?: string;
+  /** DeMark-style signal role (engine Marker.signal): emphasised when `TextMarkersPrimitive.emphasis` is on */
+  signal?: 'setup' | 'countdown' | 'perfection';
 }
 export interface LabelColumn {
   src: string;
@@ -188,7 +190,7 @@ export interface LabelColumn {
   provisionalFrom: number; // indices ≥ this are provisional
 }
 
-/** A label waiting for layout: `slot` is its compact stacking position on its bar side. */
+/** A label waiting for layout; `off` is set when the labels on its bar side are stacked. */
 interface Cand {
   i: number;
   pos: 'above' | 'below' | 'at';
@@ -199,11 +201,25 @@ interface Cand {
   style: MarkerItem['style'];
   provisional: boolean;
   price?: number;
-  slot?: number;
   /** belongs to a study other than the soloed one */
   faded?: boolean;
+  signal?: MarkerItem['signal'];
+  /** distance from the bar to this label's near edge, after stacking the labels closer to the bar */
+  off?: number;
   hit: () => ChartHit;
 }
+
+/** Font size of a label: compact 10/12/13 px, or large 9s and 13s when emphasised. */
+const fontOf = (c: { size: number; signal?: MarkerItem['signal'] }, emphasis: boolean): number =>
+  emphasis && c.signal === 'countdown' ? 24 : emphasis && c.signal === 'setup' ? 21 : c.size === 3 ? 13 : c.size === 2 ? 12 : 10;
+/** A perfected setup (solid 9) or a deferred perfection gets an arrow when emphasised. */
+const arrowOf = (c: { signal?: MarkerItem['signal']; style: MarkerItem['style'] }, emphasis: boolean): number =>
+  !emphasis ? 0 : c.signal === 'setup' && c.style !== 'hollow' ? 11 : c.signal === 'perfection' ? 7 : 0;
+/** Vertical room a stacked label takes (12 px for a compact count). */
+const extentOf = (c: Cand, emphasis: boolean): number => {
+  const a = arrowOf(c, emphasis);
+  return c.signal === 'perfection' && a ? a + 5 : fontOf(c, emphasis) * 0.8 + 4 + (a ? a + 3 : 0);
+};
 
 export class TextMarkersPrimitive extends BasePrimitive {
   private markers: MarkerItem[] = [];
@@ -215,6 +231,8 @@ export class TextMarkersPrimitive extends BasePrimitive {
   hollowProvisional = true;
   /** study uid soloed in the legend: labels of other studies fade back and give way to its labels */
   solo: string | null = null;
+  /** draw DeMark-style 9s and 13s large, with arrows on perfected setups */
+  emphasis = false;
   bg = '#0b0f14';
   protected override zOrder = 'top' as const;
 
@@ -232,7 +250,7 @@ export class TextMarkersPrimitive extends BasePrimitive {
     this.update();
   }
 
-  /** label rows stacked on one side of bar `i` (counts and bar-anchored markers), so other overlays can sit clear of them */
+  /** 12px label rows stacked on one side of bar `i` (counts and bar-anchored markers), so other overlays can sit clear of them */
   depth(i: number, pos: 'above' | 'below'): number {
     const dense = this.barSpacing() < 5.5;
     let n = 0;
@@ -241,7 +259,10 @@ export class TextMarkersPrimitive extends BasePrimitive {
         const v = col.values[i];
         if (Number.isFinite(v) && v !== 0 && v > 0 === (pos === 'above')) n++;
       }
-    for (const m of this.byIndex.get(i) ?? []) if (m.price === undefined && m.pos === pos && (!dense || m.size >= 2)) n++;
+    for (const m of this.byIndex.get(i) ?? [])
+      if (m.price === undefined && m.pos === pos && (!dense || m.size >= 2))
+        // a large 9 or 13 takes more than one 12px row
+        n += this.emphasis && m.signal ? Math.ceil(extentOf({ ...m, provisional: !!m.provisional, hit: () => null as never }, true) / 12) : 1;
     return n;
   }
 
@@ -279,7 +300,7 @@ export class TextMarkersPrimitive extends BasePrimitive {
       if (!ms) continue;
       for (const m of ms)
         if (!dense || m.size >= 2)
-          add({ i: m.i, pos: m.pos, row: m.row, text: m.text, color: m.color, size: m.size, style: m.style, provisional: !!m.provisional, price: m.price, hit: () => ({ kind: m.src === 'journal' ? 'note' : 'marker', src: m.src, i: m.i, text: m.text, tip: m.tip, pos: m.pos, color: m.color, provisional: m.provisional }) }, m.src);
+          add({ i: m.i, pos: m.pos, row: m.row, text: m.text, color: m.color, size: m.size, style: m.style, provisional: !!m.provisional, price: m.price, signal: m.signal, hit: () => ({ kind: m.src === 'journal' ? 'note' : 'marker', src: m.src, i: m.i, text: m.text, tip: m.tip, pos: m.pos, color: m.color, provisional: m.provisional }) }, m.src);
     }
     const slots = new Map<string, Cand[]>();
     for (const c of cands) {
@@ -289,12 +310,17 @@ export class TextMarkersPrimitive extends BasePrimitive {
       if (a) a.push(c);
       else slots.set(k, [c]);
     }
+    const emph = this.emphasis;
     for (const a of slots.values()) {
       a.sort((p, q) => p.row - q.row);
-      a.forEach((c, k) => (c.slot = k));
+      let off = 6;
+      for (const c of a) {
+        c.off = off;
+        off += extentOf(c, emph);
+      }
     }
     // the soloed study's labels are placed first; faded labels only fill space that is left
-    const prio = (c: Cand) => c.size * 10 + (c.style === 'boxed' ? 5 : 0) - (c.style === 'muted' ? 3 : 0) - (c.faded ? 100 : 0);
+    const prio = (c: Cand) => (emph && c.signal ? 40 : 0) + c.size * 10 + (c.style === 'boxed' ? 5 : 0) - (c.style === 'muted' ? 3 : 0) - (c.faded ? 100 : 0);
     const order = cands.map((c, k) => ({ c, k, p: prio(c) })).sort((a, b) => b.p - a.p || a.c.row - b.c.row || a.k - b.k);
     const occ = new Map<number, { x1: number; x2: number; y1: number; y2: number }[]>();
     const CELL = 24;
@@ -316,25 +342,85 @@ export class TextMarkersPrimitive extends BasePrimitive {
       const anchor = c.price ?? (c.pos === 'above' ? this.highs[c.i] : this.lows[c.i]);
       const ya = this.y(anchor);
       if (ya === null) continue;
-      const fs = c.size === 3 ? 13 : c.size === 2 ? 12 : 10;
-      const off = 6 + (c.slot ?? 0) * 12;
-      const y = c.pos === 'above' ? ya - off : c.pos === 'below' ? ya + off + fs * 0.7 : ya + fs * 0.35;
-      ctx.font = `${c.size >= 2 ? 700 : 500} ${fs}px ui-sans-serif, system-ui, sans-serif`;
+      const fs = fontOf(c, emph);
+      const off = c.off ?? 6;
+      const arrow = arrowOf(c, emph);
+      // a deferred perfection is drawn as its arrow alone
+      if (emph && c.signal === 'perfection' && arrow) {
+        const ay = c.pos === 'above' ? ya - off : ya + off;
+        const box = { x1: x - arrow / 2, x2: x + arrow / 2, y1: c.pos === 'above' ? ay - arrow : ay, y2: c.pos === 'above' ? ay : ay + arrow };
+        claim(box);
+        this.drawArrow(ctx, x, ay, arrow, c.pos === 'above' ? 'down' : 'up', c.color, c.provisional, c.faded);
+        this.boxes.push({ ...box, hit: c.hit() });
+        continue;
+      }
+      let y = c.pos === 'above' ? ya - off : c.pos === 'below' ? ya + off + fs * 0.7 : ya + fs * 0.35;
+      ctx.font = `${c.size >= 2 || fs > 13 ? 700 : 500} ${fs}px ui-sans-serif, system-ui, sans-serif`;
       const tw = ctx.measureText(c.text).width;
       // tight ink box for overlap tests, so single-digit counts on neighbouring bars still fit side by side
-      const ink = { x1: x - tw / 2, x2: x + tw / 2, y1: y - fs * 0.75, y2: y + 1 };
+      let ink = { x1: x - tw / 2, x2: x + tw / 2, y1: y - fs * 0.75, y2: y + 1 };
       if ((c.size < 2 || c.faded) && clashes(ink)) continue;
+      // a large 9 or 13 that would cover one already drawn on a nearby bar steps further out from its bar
+      if (emph && c.signal && !c.faded && c.pos !== 'at')
+        for (let k = 0; k < 4 && clashes(ink); k++) {
+          y += (c.pos === 'above' ? -1 : 1) * (fs * 0.8 + 2);
+          ink = { x1: x - tw / 2, x2: x + tw / 2, y1: y - fs * 0.75, y2: y + 1 };
+        }
       claim(ink);
       this.drawLabel(ctx, x, y, fs, c);
+      // perfected setup: an arrow beyond the 9, pointing the way price is expected to turn (sell ▼ above, buy ▲ below)
+      if (arrow) {
+        const ay = c.pos === 'above' ? y - fs * 0.75 - 3 : y + 3;
+        const box = { x1: x - arrow / 2, x2: x + arrow / 2, y1: c.pos === 'above' ? ay - arrow : ay, y2: c.pos === 'above' ? ay : ay + arrow };
+        claim(box);
+        this.drawArrow(ctx, x, ay, arrow, c.pos === 'above' ? 'down' : 'up', c.color, c.provisional, c.faded);
+      }
       const half = tw / 2 + 3;
       this.boxes.push({ x1: x - half, x2: x + half, y1: y - fs - 1, y2: y + 3, hit: c.hit() });
     }
   }
 
+  /** Filled triangle `h` px tall whose flat side sits at `y`, extending away from the bar (`up` = drawn below a buy 9). */
+  private drawArrow(ctx: Ctx, x: number, y: number, h: number, dir: 'up' | 'down', color: string, provisional: boolean, faded?: boolean) {
+    const w = h * 1.2;
+    ctx.globalAlpha = faded ? SOLO_ALPHA : 1;
+    ctx.beginPath();
+    if (dir === 'down') {
+      // sits above a sell 9: base on top, tip pointing down toward the label
+      ctx.moveTo(x - w / 2, y - h);
+      ctx.lineTo(x + w / 2, y - h);
+      ctx.lineTo(x, y);
+    } else {
+      ctx.moveTo(x - w / 2, y + h);
+      ctx.lineTo(x + w / 2, y + h);
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    if (provisional && this.hollowProvisional) {
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   private drawLabel(ctx: Ctx, x: number, y: number, fs: number, c: Cand) {
-    const { text, color, style, provisional } = c;
+    const { text, color, provisional } = c;
+    // large signal labels drop the box and the hollow outline: size and the arrow carry the meaning
+    const big = this.emphasis && c.signal !== undefined;
+    const style = big && (c.style === 'boxed' || c.style === 'hollow') ? 'solid' : c.style;
     ctx.globalAlpha = (style === 'muted' ? 0.55 : 1) * (c.faded ? SOLO_ALPHA : 1);
     const hollow = style === 'hollow' || (provisional && this.hollowProvisional);
+    if (big && !hollow) {
+      // a background halo keeps big digits legible over candles and level lines
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = this.bg;
+      ctx.strokeText(text, x, y);
+    }
     if (style === 'boxed') {
       const tw = ctx.measureText(text).width + 6;
       ctx.fillStyle = this.bg;

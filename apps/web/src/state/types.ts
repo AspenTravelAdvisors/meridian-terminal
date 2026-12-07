@@ -118,6 +118,8 @@ export interface Settings {
   showLegendValues: boolean;
   /** draw provisional (forming-bar) counts hollow — SPEC §8.1 */
   hollowProvisional: boolean;
+  /** DeMark-style 9s and 13s: compact labels, or large ones with perfection arrows (reference-platform look) */
+  signalEmphasis: 'compact' | 'large';
   /** explain chart elements (counts, levels, lines) on hover and click/tap */
   chartTips: boolean;
   /** after a symbol or interval change: snap the newest bar to the right edge, or keep the previous distance from it */
