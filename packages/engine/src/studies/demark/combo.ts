@@ -17,6 +17,8 @@ import {
   newSetupSide,
   longSetupRecycle,
   newSetupStep,
+  pruneCountdowns,
+  pushCountdown,
   setupShape,
   setupStep,
   shouldRecycle,
@@ -26,12 +28,19 @@ import {
 
 export const comboSchema = z.object({
   ...setupShape,
-  comboVersion: choice(['strict', 'v2'] as const, 'strict', {
+  comboVersion: choice(['strict', 'v2'] as const, 'v2', {
     title: 'Combo version',
     group: 'Countdown',
     verify: 'INDICATORS §2 — v2 relaxes the rules from countdown 11 onward.',
   }),
   v2From: int(11, 2, 13, { title: 'v2 relaxed from countdown #', group: 'Countdown', verify: 'INDICATORS §2 / VERIFY_LOG "bar 11+"' }),
+  v2Last: choice(['closeVsLow2', 'closeOnly'] as const, 'closeVsLow2', {
+    title: 'v2 final bar (13)',
+    group: 'Countdown',
+    description:
+      'closeVsLow2: the last bar needs a close at or below the low two bars earlier and a low at or below the previous countdown close (buy; sell mirrors) · closeOnly: a close below the previous countdown close, like bars 11–12.',
+    verify: 'INDICATORS §2 (reference charts, VERIFY_LOG note 8)',
+  }),
   countdownLength: int(13, 5, 30, { title: 'Countdown length', group: 'Countdown' }),
   reactionBars: int(12, 1, 50, {
     title: 'Reaction window after 13 (bars)',
@@ -48,28 +57,48 @@ export type ComboCfg = z.infer<typeof comboSchema>;
 interface Side {
   su: SetupSide;
   last: SetupInfo | null;
+  /** the lead countdown: the most advanced active one (or the last one, inactive) */
   cd: Countdown;
+  /** every active countdown on this side, oldest first (more than one with `concurrentCountdowns`) */
+  cds: Countdown[];
   last13: number;
+  /** count already labelled at bar j (slot j % SHOWN), so concurrent countdowns label each bar once with the highest count */
+  shownI: Int32Array;
+  shownN: Int8Array;
 }
+
+const SHOWN = 64;
 
 export interface ComboState {
   sides: [Side, Side];
 }
 
-const newSide = (): Side => ({ su: newSetupSide(), last: null, cd: newCountdown(), last13: -1 });
+const newSide = (): Side => ({
+  su: newSetupSide(),
+  last: null,
+  cd: newCountdown(),
+  cds: [],
+  last13: -1,
+  shownI: new Int32Array(SHOWN).fill(-1),
+  shownN: new Int8Array(SHOWN),
+});
 
 /** Combo countdown bar predicate in mirrored space (INDICATORS §2). */
 export function comboCond(cfg: ComboCfg, cd: Countdown, x: SeriesCtx, s: Sg, i: number): boolean {
   if (i < 2) return false;
   const c = mC(x, s, i);
   const beatsPrev = !Number.isFinite(cd.lastClose) || c < cd.lastClose;
-  if (cfg.comboVersion === 'v2' && cd.count >= cfg.v2From - 1) return beatsPrev;
+  if (cfg.comboVersion === 'v2' && cd.count >= cfg.v2From - 1) {
+    // The final bar: close at/below the low two bars earlier and a low at/below the previous countdown close (VERIFY_LOG note 8).
+    if (cfg.v2Last === 'closeVsLow2' && cd.count === cfg.countdownLength - 1) return c <= mL(x, s, i - 2) && mL(x, s, i) <= cd.lastClose;
+    return beatsPrev;
+  }
   return c <= mL(x, s, i - 2) && mL(x, s, i) < mL(x, s, i - 1) && c < mC(x, s, i - 1) && beatsPrev;
 }
 
-function evalBar(cfg: ComboCfg, side: Side, x: SeriesCtx, s: Sg, j: number, w: Writer, P: string): void {
-  const cd = side.cd;
-  if (!cd.active) return;
+/** Count bar j on one countdown; returns the new count, or 0 when j is not a countdown bar. */
+function evalBar(cfg: ComboCfg, side: Side, cd: Countdown, x: SeriesCtx, s: Sg, j: number, w: Writer, P: string): number {
+  if (!cd.active) return 0;
   const ok = comboCond(cfg, cd, x, s, j);
   if (w.inspecting && j === w.i)
     w.inspect(
@@ -77,18 +106,29 @@ function evalBar(cfg: ComboCfg, side: Side, x: SeriesCtx, s: Sg, j: number, w: W
       ok,
       `C=${f(x.c[j])} · prev CD close ${f(s * cd.lastClose)} · count ${cd.count}`,
     );
-  if (!ok) return;
+  if (!ok) return 0;
   cd.count++;
   cd.lastClose = mC(x, s, j);
-  const N = cfg.countdownLength;
-  const color = s > 0 ? 'info' : 'warn';
-  if (cd.count >= N) {
+  if (cd.count >= cfg.countdownLength) {
     cd.active = false;
     side.last13 = j;
     w.signal(`${P}_${s > 0 ? 'BUY' : 'SELL'}_13`, s > 0 ? 'bull' : 'bear', x.c[j]);
-    if (cfg.showCountdown)
-      w.marker({ i: j, text: String(N), pos: markerPos(s), color, row: cfg.markerRow, size: 3, style: 'boxed', tooltip: `Combo ${s > 0 ? 'buy' : 'sell'} ${N}` });
-  } else if (cfg.showCountdown) w.marker({ i: j, text: String(cd.count), pos: markerPos(s), color, row: cfg.markerRow, size: 1 });
+  }
+  return cd.count;
+}
+
+/** Label bar j with `n` unless a concurrent countdown already labelled it with an equal or higher count. */
+function showCount(cfg: ComboCfg, side: Side, s: Sg, j: number, n: number, w: Writer): void {
+  if (n <= 0) return;
+  const slot = j % SHOWN;
+  if (side.shownI[slot] === j && side.shownN[slot] >= n) return;
+  side.shownI[slot] = j;
+  side.shownN[slot] = n;
+  if (!cfg.showCountdown) return;
+  const N = cfg.countdownLength;
+  const color = s > 0 ? 'info' : 'warn';
+  if (n >= N) w.marker({ i: j, text: String(N), pos: markerPos(s), color, row: cfg.markerRow, size: 3, style: 'boxed', tooltip: `Combo ${s > 0 ? 'buy' : 'sell'} ${N}`, signal: 'countdown' });
+  else w.marker({ i: j, text: String(n), pos: markerPos(s), color, row: cfg.markerRow, size: 1 });
 }
 
 const STEPS = [newSetupStep(), newSetupStep()];
@@ -105,29 +145,41 @@ export function comboStep(cfg: ComboCfg, st: ComboState, x: SeriesCtx, w: Writer
     if (cfg.showSetup && side.su.count > 0 && side.su.count <= cfg.setupLength)
       w.marker({ i, text: String(side.su.count), pos: markerPos(s), color: s > 0 ? 'bull' : 'bear', row: 0, size: side.su.count === cfg.setupLength ? 2 : 1 });
 
-    if (side.cd.active) {
-      let reason = '';
-      if (cfg.cancelOnOppositeSetup && steps[1 - k].completed) reason = 'opposite setup';
-      else if (tdstCancelled(cfg, side.cd, x, s, i)) reason = 'TDST break';
-      if (reason) {
-        side.cd.active = false;
+    if (side.cds.length) {
+      const opp = cfg.cancelOnOppositeSetup && steps[1 - k].completed !== null;
+      for (const cd of side.cds) {
+        const reason = opp ? 'opposite setup' : tdstCancelled(cfg, cd, x, s, i) ? 'TDST break' : '';
+        if (!reason) continue;
+        cd.active = false;
         w.signal(`${P}_${name}_CD_CANCEL`, 'neutral', x.c[i], reason);
       }
+      side.cd = pruneCountdowns(side.cds, side.cd);
     }
 
     const done = step.completed;
     if (done) side.last = done;
-    // Start on a fresh setup, or recycle on a qualifying later setup (size test at its 9, or the long-setup count).
-    const longRecycle = !done && longSetupRecycle(cfg, side.cd, side.su, side.last);
-    const from = done ?? (longRecycle ? side.last : null);
-    if (from && (!side.cd.active || longRecycle || shouldRecycle(cfg, side.cd, from))) {
-      if (side.cd.active) w.signal(`${P}_${name}_CD_RECYCLE`, 'neutral', x.c[i], longRecycle ? `setup reached ${cfg.recycleSetupCount}` : undefined);
-      // Combo countdown begins on setup bar 1: evaluate bars 1…i retroactively now that the setup is known.
-      startCountdown(side.cd, from, from.i1);
-      for (let j = from.i1; j <= i; j++) evalBar(cfg, side, x, s, j, w, P);
-      continue;
-    }
-    evalBar(cfg, side, x, s, i, w, P);
+    // Start on a fresh setup, recycle on a qualifying later setup (size test at its 9, or the long-setup count), or run a
+    // new countdown alongside the old one (concurrentCountdowns).
+    const newest = side.cds.length ? side.cds[side.cds.length - 1] : null;
+    // a later setup that reached the long count recycles an older countdown (its own concurrent one gives way)
+    const last = side.last;
+    const longTarget = !done && last ? (side.cds.find((cd) => longSetupRecycle(cfg, cd, side.su, last)) ?? null) : null;
+    const from = done ?? (longTarget ? last : null);
+    const target = longTarget ?? (done && newest && shouldRecycle(cfg, newest, done) ? newest : null);
+    let fresh: Countdown | null = null;
+    if (from && target) {
+      w.signal(`${P}_${name}_CD_RECYCLE`, 'neutral', x.c[i], longTarget ? `setup reached ${cfg.recycleSetupCount}` : undefined);
+      if (longTarget) for (const cd of side.cds) if (cd !== target && cd.setupI1 === from.i1) cd.active = false;
+      startCountdown(target, from, from.i1);
+      fresh = target;
+    } else if (from && (!newest || cfg.concurrentCountdowns)) fresh = pushCountdown(side.cds, from, from.i1);
+    // Combo countdown begins on setup bar 1: evaluate bars 1…i−1 retroactively now that the setup is known…
+    if (fresh) for (let j = fresh.startI; j < i; j++) showCount(cfg, side, s, j, evalBar(cfg, side, fresh, x, s, j, w, P), w);
+    // …then this bar on every countdown, labelled once with the most advanced count (VERIFY_LOG note 8).
+    let top = 0;
+    for (const cd of side.cds) top = Math.max(top, evalBar(cfg, side, cd, x, s, i, w, P));
+    showCount(cfg, side, s, i, top, w);
+    if (side.cds.length) side.cd = pruneCountdowns(side.cds, side.cd);
   }
 }
 
@@ -135,10 +187,11 @@ export const newComboState = (): ComboState => ({ sides: [newSide(), newSide()] 
 
 const comboValue = (st: ComboState, i: number, N: number): number => {
   const [b, s] = st.sides;
-  if (s.cd.active) return s.cd.count;
+  // a 13 on this bar wins over a concurrent countdown still running
   if (s.last13 === i) return N;
-  if (b.cd.active) return -b.cd.count;
   if (b.last13 === i) return -N;
+  if (s.cd.active) return s.cd.count;
+  if (b.cd.active) return -b.cd.count;
   return 0;
 };
 

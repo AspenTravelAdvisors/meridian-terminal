@@ -194,12 +194,12 @@ export const consensus = defineStudy(consensusSchema, {
         const s = st.states[k] as ReturnType<typeof newSequentialState>;
         sequential.update(v.cfg, s, x, sw, intra);
         const [b, sl] = s.sides;
-        w.line(k, sl.cd.active ? sl.cd.count : sl.lastCd13 === i ? 13 : b.cd.active ? -b.cd.count : b.lastCd13 === i ? -13 : 0);
+        w.line(k, sl.lastCd13 === i ? 13 : b.lastCd13 === i ? -13 : sl.cd.active ? sl.cd.count : b.cd.active ? -b.cd.count : 0);
       } else {
         const s = st.states[k] as ReturnType<typeof newComboState>;
         combo.update(v.cfg, s, x, sw, intra);
         const [b, sl] = s.sides;
-        w.line(k, sl.cd.active ? sl.cd.count : sl.last13 === i ? 13 : b.cd.active ? -b.cd.count : b.last13 === i ? -13 : 0);
+        w.line(k, sl.last13 === i ? 13 : b.last13 === i ? -13 : sl.cd.active ? sl.cd.count : b.cd.active ? -b.cd.count : 0);
       }
       for (const f of sw.fired) {
         if (f.id.endsWith('BUY_CD_13') || f.id === 'COMBO_BUY_13') st.last13[k][0] = i;

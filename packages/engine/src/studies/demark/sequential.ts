@@ -19,6 +19,8 @@ import {
   intersectsSetup,
   longSetupRecycle,
   newSetupStep,
+  pruneCountdowns,
+  pushCountdown,
   setupShape,
   setupStep,
   shouldRecycle,
@@ -83,7 +85,10 @@ export type SequentialCfg = z.infer<typeof sequentialSchema>;
 interface Side {
   su: SetupSide;
   last: SetupInfo | null;
+  /** the lead countdown: the most advanced active one (or the last one, inactive) */
   cd: Countdown;
+  /** every active countdown on this side, oldest first (more than one with `concurrentCountdowns`) */
+  cds: Countdown[];
   /** TDST from the latest completed setup on this side (mirrored), persists until replaced */
   tdst: number;
   tdstAbove: boolean;
@@ -108,6 +113,7 @@ const newSide = (): Side => ({
   su: newSetupSide(),
   last: null,
   cd: newCountdown(),
+  cds: [],
   tdst: NaN,
   tdstAbove: false,
   risk: NaN,
@@ -189,7 +195,7 @@ export function sequentialStep(
     if (Number.isFinite(side.su.perfThr) && mL(x, s, i) <= side.su.perfThr) {
       side.su.perfThr = NaN;
       w.signal(`${P}_${name}_SETUP_PERFECTED`, dir, x.c[i], 'deferred');
-      if (emit.markers && cfg.showSetup) w.marker({ i, text: 'P', pos, color: s > 0 ? 'bull' : 'bear', row: emit.row + 2, size: 1, tooltip: 'Deferred perfection' });
+      if (emit.markers && cfg.showSetup) w.marker({ i, text: 'P', pos, color: s > 0 ? 'bull' : 'bear', row: emit.row + 2, size: 1, tooltip: 'Deferred perfection', signal: 'perfection' });
     }
 
     const done = step.completed;
@@ -209,6 +215,7 @@ export function sequentialStep(
           size: 2,
           style: done.perfected ? 'solid' : 'hollow',
           tooltip: `${s > 0 ? 'Buy' : 'Sell'} setup ${done.perfected ? 'perfected' : 'not yet perfected'} · TDST ${f(s * done.tdst)}`,
+          signal: 'setup',
         });
       side.tdst = done.tdst;
       side.tdstAbove = mC(x, s, i) > done.tdst;
@@ -220,33 +227,36 @@ export function sequentialStep(
     }
 
     // ── Countdown cancellation (INDICATORS §1.6) ──────────────────────────
-    if (side.cd.active) {
-      let reason = '';
-      if (cfg.cancelOnOppositeSetup && steps[1 - k].completed) reason = 'opposite setup';
-      else if (tdstCancelled(cfg, side.cd, x, s, i)) reason = 'TDST break';
-      if (w.inspecting) w.inspect(`${name} countdown cancel (opp. setup / TDST)`, reason !== '', reason || undefined);
-      if (reason) {
-        side.cd.active = false;
+    if (side.cds.length) {
+      const opp = cfg.cancelOnOppositeSetup && steps[1 - k].completed !== null;
+      let cancelled = '';
+      for (const cd of side.cds) {
+        const reason = opp ? 'opposite setup' : tdstCancelled(cfg, cd, x, s, i) ? 'TDST break' : '';
+        if (!reason) continue;
+        cd.active = false;
+        cancelled ||= reason;
         w.signal(`${P}_${name}_CD_CANCEL`, 'neutral', x.c[i], reason);
-        if (emit.markers && cfg.showCountdown)
-          w.marker({ i, text: '×', pos, color: 'muted', row: emit.row + 1, size: 1, tooltip: `Countdown cancelled: ${reason}` });
       }
+      if (w.inspecting) w.inspect(`${name} countdown cancel (opp. setup / TDST)`, cancelled !== '', cancelled || undefined);
+      if (cancelled && emit.markers && cfg.showCountdown)
+        w.marker({ i, text: '×', pos, color: 'muted', row: emit.row + 1, size: 1, tooltip: `Countdown cancelled: ${cancelled}` });
+      side.cd = pruneCountdowns(side.cds, side.cd);
     }
 
     // ── Countdown start / recycle (INDICATORS §1.5, §1.7) ─────────────────
     // A pending (not yet intersected) countdown is dropped by an opposite setup and replaced by a newer setup.
     if (side.pendIx && (done || (cfg.cancelOnOppositeSetup && steps[1 - k].completed))) side.pendIx = null;
+    const newest = side.cds.length ? side.cds[side.cds.length - 1] : null;
     if (done) {
-      if (!side.cd.active) {
+      if (newest && shouldRecycle(cfg, newest, done)) {
+        startCountdown(newest, done, i);
+        w.signal(`${P}_${name}_CD_RECYCLE`, 'neutral', x.c[i]);
+        if (emit.markers && cfg.showCountdown) w.marker({ i, text: 'R', pos, color: 'warn', row: emit.row + 1, size: 1, tooltip: 'Countdown recycled' });
+      } else if (!newest || cfg.concurrentCountdowns) {
         if (cfg.requireIntersection && !done.intersect) {
           side.pendIx = done;
           side.pendIxEnd = i;
-        }
-        else startCountdown(side.cd, done, i);
-      } else if (shouldRecycle(cfg, side.cd, done)) {
-        startCountdown(side.cd, done, i);
-        w.signal(`${P}_${name}_CD_RECYCLE`, 'neutral', x.c[i]);
-        if (emit.markers && cfg.showCountdown) w.marker({ i, text: 'R', pos, color: 'warn', row: emit.row + 1, size: 1, tooltip: 'Countdown recycled' });
+        } else pushCountdown(side.cds, done, i);
       }
     } else if (side.pendIx) {
       const ix = side.pendIx;
@@ -257,38 +267,44 @@ export function sequentialStep(
       if (w.inspecting) w.inspect(`${name} intersection pending: high reaches a setup low ≥ 3 bars earlier`, hit);
       if (hit) {
         side.pendIx = null;
-        startCountdown(side.cd, ix, i);
+        if (!side.cds.length || cfg.concurrentCountdowns) pushCountdown(side.cds, ix, i);
       }
-    } else if (longSetupRecycle(cfg, side.cd, side.su, side.last)) {
-      startCountdown(side.cd, side.last, i);
+    } else if (side.last && side.cds.some((cd) => longSetupRecycle(cfg, cd, side.su, side.last))) {
+      // A later setup reached the long count: its own concurrent countdown (if any) gives way and the older one restarts here.
+      const last = side.last;
+      const target = side.cds.find((cd) => longSetupRecycle(cfg, cd, side.su, last))!;
+      for (const cd of side.cds) if (cd !== target && cd.setupI1 === last.i1) cd.active = false;
+      startCountdown(target, last, i);
       w.signal(`${P}_${name}_CD_RECYCLE`, 'neutral', x.c[i], `setup reached ${cfg.recycleSetupCount}`);
       if (emit.markers && cfg.showCountdown) w.marker({ i, text: 'R', pos, color: 'warn', row: emit.row + 1, size: 1, tooltip: `Countdown recycled: setup reached ${cfg.recycleSetupCount}` });
     }
 
     // ── Countdown counting ───────────────────────────────────────────────
-    if (side.cd.active) {
-      const cd = side.cd;
-      trackCountdownRisk(cd, x, s, i);
+    if (side.cds.length) {
       const ok = cdCond(cfg, x, s, i);
       if (w.inspecting)
         w.inspect(
           `${name} countdown bar: ${cfg.countdownMode === 'standard' ? 'C' : 'L'} ${s > 0 ? '≤ L' : '≥ H'}[i-2]`,
           ok,
-          i >= 2 ? `${f(cfg.countdownMode === 'standard' ? x.c[i] : s > 0 ? x.l[i] : x.h[i])} vs ${f(s > 0 ? x.l[i - 2] : x.h[i - 2])} · count ${cd.count}` : '',
+          i >= 2 ? `${f(cfg.countdownMode === 'standard' ? x.c[i] : s > 0 ? x.l[i] : x.h[i])} vs ${f(s > 0 ? x.l[i - 2] : x.h[i - 2])} · count ${side.cd.count}` : '',
         );
-      if (ok) {
-        const N = cfg.countdownLength;
+      const N = cfg.countdownLength;
+      // Concurrent countdowns share one label slot per bar: show the most advanced count (reference chart, VERIFY_LOG note 8).
+      let shown = 0;
+      let done13: Countdown | null = null;
+      let deferred = '';
+      for (const cd of side.cds) {
+        trackCountdownRisk(cd, x, s, i);
+        if (!ok) continue;
         // Elective 8-vs-5 deferral (INDICATORS §1.5): the would-be 8 must reach the close of countdown bar 5.
         const defer8 = cfg.cd8Qualifier && cd.count === 7 && N > 8 && !(mL(x, s, i) <= cd.cd5);
         if (cfg.cd8Qualifier && cd.count === 7 && N > 8 && w.inspecting) w.inspect(`${name} bar-8 qualifier (low vs CD5 close)`, !defer8, `CD5 close ${f(s * cd.cd5)}`);
-        if (defer8) {
-          if (emit.markers && cfg.showCountdown)
-            w.marker({ i, text: '+', pos, color: s > 0 ? 'bullAlt' : 'bearAlt', row: emit.row + 1, size: 1, tooltip: 'Bar 8 deferred: 8-vs-5 qualifier failed' });
-        } else if (cd.count < N - 1) {
+        if (defer8) deferred ||= 'Bar 8 deferred: 8-vs-5 qualifier failed';
+        else if (cd.count < N - 1) {
           cd.count++;
           if (cd.count === 5) cd.cd5 = mC(x, s, i);
           if (cd.count === 8) cd.cd8 = mC(x, s, i);
-          if (emit.markers && cfg.showCountdown) w.line(LBL_CD, -s * cd.count);
+          shown = Math.max(shown, cd.count);
         } else {
           let q = true;
           if (cfg.cd13Qualifier === 'low_vs_cd8_close') q = mL(x, s, i) <= cd.cd8;
@@ -297,24 +313,31 @@ export function sequentialStep(
           if (q) {
             cd.count = N;
             cd.active = false;
-            side.cdRisk = cd.minTL - cd.minTLtr;
-            side.lastCd13 = i;
-            w.signal(`${P}_${name}_CD_13`, dir, x.c[i]);
-            if (emit.markers && cfg.showCountdown)
-              w.marker({
-                i,
-                text: String(N),
-                pos,
-                color: s > 0 ? 'bullAlt' : 'bearAlt',
-                row: emit.row + 1,
-                size: 3,
-                style: 'boxed',
-                tooltip: `${s > 0 ? 'Buy' : 'Sell'} countdown ${N} · risk ${f(s * side.cdRisk)}`,
-              });
-          } else if (emit.markers && cfg.showCountdown)
-            w.marker({ i, text: '+', pos, color: s > 0 ? 'bullAlt' : 'bearAlt', row: emit.row + 1, size: 1, tooltip: `Bar ${N} deferred: qualifier failed` });
+            if (!done13) done13 = cd;
+          } else deferred ||= `Bar ${N} deferred: qualifier failed`;
         }
       }
+      if (done13) {
+        side.cdRisk = done13.minTL - done13.minTLtr;
+        side.lastCd13 = i;
+        w.signal(`${P}_${name}_CD_13`, dir, x.c[i]);
+        if (emit.markers && cfg.showCountdown)
+          w.marker({
+            i,
+            text: String(N),
+            pos,
+            color: s > 0 ? 'bullAlt' : 'bearAlt',
+            row: emit.row + 1,
+            size: 3,
+            style: 'boxed',
+            tooltip: `${s > 0 ? 'Buy' : 'Sell'} countdown ${N} · risk ${f(s * side.cdRisk)}`,
+            signal: 'countdown',
+          });
+      } else if (shown > 0) {
+        if (emit.markers && cfg.showCountdown) w.line(LBL_CD, -s * shown);
+      } else if (deferred && emit.markers && cfg.showCountdown)
+        w.marker({ i, text: '+', pos, color: s > 0 ? 'bullAlt' : 'bearAlt', row: emit.row + 1, size: 1, tooltip: deferred });
+      side.cd = pruneCountdowns(side.cds, side.cd);
     }
 
     // ── TDST breaks (INDICATORS §1.4) ────────────────────────────────────
@@ -356,7 +379,8 @@ export function sequentialStep(
   }
   w.line(D_SETUP, s.su.count > 0 ? s.su.count : b.su.count > 0 ? -b.su.count : 0);
   const N = cfg.countdownLength;
-  w.line(D_COUNTDOWN, s.cd.active ? s.cd.count : s.lastCd13 === i ? N : b.cd.active ? -b.cd.count : b.lastCd13 === i ? -N : 0);
+  // a 13 on this bar wins over a concurrent countdown still running
+  w.line(D_COUNTDOWN, s.lastCd13 === i ? N : b.lastCd13 === i ? -N : s.cd.active ? s.cd.count : b.cd.active ? -b.cd.count : 0);
 }
 
 export function sequentialStatus(cfg: SequentialCfg, st: SequentialState, x: SeriesCtx): StudyStatus {

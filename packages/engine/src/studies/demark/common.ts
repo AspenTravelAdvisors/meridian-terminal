@@ -68,7 +68,39 @@ export const countdownMgmtShape = {
   }),
   recycleOnLongSetup: bool(true, { title: 'Recycle when a later setup runs long', group: 'Recycling', verify: 'INDICATORS §1.7' }),
   recycleSetupCount: int(22, 10, 60, { title: 'Long-setup recycle count', group: 'Recycling', verify: 'INDICATORS §1.7' }),
+  concurrentCountdowns: bool(true, {
+    title: 'Concurrent countdowns',
+    group: 'Recycling',
+    description:
+      'A new same-direction setup that does not recycle the running countdown starts its own countdown alongside it; each bar shows the most advanced count. Off: the new setup is ignored.',
+    verify: 'INDICATORS §1.7 (reference chart, VERIFY_LOG note 8)',
+  }),
 };
+
+/** Most countdowns kept running per side when `concurrentCountdowns` is on (the oldest is dropped beyond this). */
+export const MAX_CONCURRENT = 6;
+
+/** Drop finished countdowns and return the lead: the most advanced active one (oldest on ties), else `fallback`. */
+export function pruneCountdowns(cds: Countdown[], fallback: Countdown): Countdown {
+  let lead: Countdown | null = null;
+  let n = 0;
+  for (const cd of cds) {
+    if (!cd.active) continue;
+    cds[n++] = cd;
+    if (!lead || cd.count > lead.count) lead = cd;
+  }
+  cds.length = n;
+  return lead ?? (fallback.active ? newCountdown() : fallback);
+}
+
+/** Start a new countdown alongside the running ones (drops the oldest past MAX_CONCURRENT). */
+export function pushCountdown(cds: Countdown[], setup: SetupInfo, startI: number): Countdown {
+  const cd = newCountdown();
+  startCountdown(cd, setup, startI);
+  cds.push(cd);
+  if (cds.length > MAX_CONCURRENT) cds.shift();
+  return cd;
+}
 
 export const setupSchemaPart = z.object(setupShape);
 export type SetupCfg = z.infer<typeof setupSchemaPart>;

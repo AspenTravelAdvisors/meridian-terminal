@@ -182,6 +182,8 @@ class Interner {
  * Columnar marker store (same motivation as SignalBuf). The caller's literal is read and dropped immediately,
  * which lets the optimizer skip allocating it; markers are rebuilt once when results are read.
  */
+const SIGNAL_ROLES: NonNullable<Marker['signal']>[] = ['setup', 'countdown', 'perfection'];
+
 class MarkerBuf {
   len = 0;
   private cap = 0;
@@ -191,6 +193,8 @@ class MarkerBuf {
   private str = new Int32Array(0); // text, pos, color, style, interleaved (−1 = unset)
   private px = new Float64Array(0);
   private hasPx = new Uint8Array(0);
+  /** Marker.signal: 0 unset, else index + 1 into SIGNAL_ROLES */
+  private sig = new Uint8Array(0);
   private readonly tips: (string | undefined)[] = [];
   private readonly strings = new Interner();
 
@@ -211,6 +215,7 @@ class MarkerBuf {
       this.hasPx[k] = 1;
       this.px[k] = m.price;
     }
+    this.sig[k] = m.signal === undefined ? 0 : SIGNAL_ROLES.indexOf(m.signal) + 1;
     this.tips.push(m.tooltip);
   }
 
@@ -227,6 +232,7 @@ class MarkerBuf {
     this.str = copy(this.str, 4 * cap);
     this.px = copy(this.px, cap);
     this.hasPx = copy(this.hasPx, cap);
+    this.sig = copy(this.sig, cap);
     this.cap = cap;
   }
 
@@ -243,6 +249,7 @@ class MarkerBuf {
       if (this.hasPx[k]) m.price = this.px[k];
       const tip = this.tips[k];
       if (tip !== undefined) m.tooltip = tip;
+      if (this.sig[k]) m.signal = SIGNAL_ROLES[this.sig[k] - 1];
       if (provisional) m.provisional = true;
       out.push(m);
     }

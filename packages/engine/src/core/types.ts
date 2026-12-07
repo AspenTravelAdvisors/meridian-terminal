@@ -142,6 +142,11 @@ export interface Marker {
   price?: number;
   tooltip?: string;
   provisional?: boolean;
+  /**
+   * DeMark-style signal role, so the chart can emphasise it: a completed setup (`style` solid = perfected), a completed
+   * countdown, or a deferred perfection
+   */
+  signal?: 'setup' | 'countdown' | 'perfection';
 }
 
 export interface SignalEvent {
