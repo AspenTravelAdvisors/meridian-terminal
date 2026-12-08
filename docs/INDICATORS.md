@@ -433,4 +433,46 @@ the dominant period, its genuine % and the next projected turn.
 **Cost.** A scan is O(N × (P − minPeriod)) plus an O(N) HP solve; per bar between scans O(`cycles`). With defaults a
 1,500-bar chart does 300 scans (a few ms); 50,000 bars take well under a second. Raise `stride` for long histories.
 
+## §12. Seasonal Composite (`seasonal`, FSC seasonality)
+The Foundation for the Study of Cycles publishes average yearly paths (e.g. the Dow over about 90 years). This study builds
+that average from the symbol's own history. The site does not say how years are normalised; the detrending choice is
+⚠ VERIFY.
+
+- *Calendar.* Years are UTC calendar years, by each bar's open time (on weekly bars a year's last bar can close a few
+  days into January). A bar's **bin** is its week of the year: ⌊(t − 1 Jan 00:00 UTC) ÷ 7 days⌋,
+  capped at 52 (53 bins, 0–52).
+- *Year path.* A year counts once it is **complete** (a bar of a later year has arrived) and the series holds the previous
+  year's last close C₀. Its path p(b) = ln(close of the last bar in bins ≤ b ÷ C₀) for b = 0…52; bins with no bar take the
+  previous bin's value (bin 0 empty → 0).
+- *Detrend* ⚠ VERIFY (`detrend`, default on). Each path has its own year's drift removed: p(b) − p(52) × (b + 1) ÷ 53, so
+  every year ends at 0 and the average shows the shape of the year rather than the average annual gain. Off: raw paths.
+- *Composite.* S(b) = mean of the complete years' paths. Needs ≥ `minYears` years (default 5).
+- *Forward change* (raw, not detrended). For each complete year y whose next year is also complete, the log change from
+  the end of bin b to the end of bin b + `horizon` (default 4 bins, wrapping into year y + 1). `fwdAvg` = mean of those as a
+  % change, `fwdUp` = % of them that were positive, `fwdYears` = how many.
+- *Turns.* Bin b is a **seasonal low** when S(b) is the lowest value within ±`turnWindow` bins (default 4, wrapping around
+  the year; ties go to the earlier bin), high mirrored. `SEASONAL_LOW` (bull) / `SEASONAL_HIGH` (bear) and an `SL` / `SH`
+  marker fire on the first bar of such a bin.
+- *Per bar i* (statistics from years completed before bar i): `seasonal` = (e^S(bin i) − 1) × 100; data columns `years`,
+  `fwdAvg`, `fwdUp`, `fwdYears`.
+- *Projection (current state).* From the last bar T in bin b₀, the composite over the next 53 bins, S(b₀ + k) − S(b₀),
+  continued into the following year as S(52) + S(j); each bin is `barsPerBin` bars (the bar count of the last complete
+  year ÷ 53), price = close(T) × e^(…). Dashed line plus dated *Seasonal low* / *Seasonal high* marks at the lowest and
+  highest points. Detrended, the projection is the year's shape only (no drift).
+- *No look-ahead.* A year enters every statistic on the first bar of the next year.
+
+## §13. Decennial Pattern (`decennial`, FSC decennial cycle)
+The Foundation shows calendar-year returns grouped by the last digit of the year (1900–2019). This study builds the same
+table from the symbol's history.
+
+- *Year return.* A complete year (a bar of a later year has arrived) whose previous year's last close is in the series:
+  r = ln(last close ÷ previous year's last close).
+- *By digit d = year mod 10:* mean log return as a % change (e^mean − 1) × 100, % of years up, count.
+- *Per bar i* (from years completed before bar i, digit of bar i's year): histogram `avg` (only when the digit has
+  ≥ `minYears` years, default 2), line `ytd` = this year's change so far, (close ÷ previous year's last close − 1) × 100;
+  data columns `upShare`, `years`.
+- *Status.* "Year ending d: avg ±x% · u/n up"; bull when avg > 0 and more than half were up, bear when avg < 0 and fewer
+  than half were up, otherwise neutral. Values carry every digit's average.
+- No signals. Weekly or monthly bars give the decades this needs; a daily chart's first load holds only a few years.
+
 Every study in this file must appear in the Studies dialog with Inputs generated from its Zod schema and documented ⚠ VERIFY knobs.

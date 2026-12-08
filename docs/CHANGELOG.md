@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Added
+- **Seasonal Composite and Decennial Pattern (FSC method)** in the Cycles category, the two other cycle views on
+  cycles.org, built from the symbol's own complete past years. *Seasonal* averages each year's path by week of the year
+  (each year's own drift removed by default, ⚠ VERIFY), marks the weeks where the average bottoms and peaks (`SL` / `SH`,
+  `SEASONAL_LOW` / `SEASONAL_HIGH`), projects the next year on the price chart with dated seasonal low and high, and reports
+  how the next 4 weeks went in past years. *Decennial* groups calendar-year returns by the year's last digit and shows this
+  digit's average beside the year so far. A year counts only once it has ended, so neither looks ahead. `INDICATORS.md`
+  §12–13.
 - **Dominant Cycles (FSC method)**, in a new **Cycles** category of the Studies dialog. It follows the four steps the
   Foundation for the Study of Cycles (cycles.org) publishes for its Cycle Scanner: detrend with a Hodrick–Prescott filter,
   measure every cycle length with a Goertzel DFT over whole cycles, keep the spectral peaks a Bartels test scores at least

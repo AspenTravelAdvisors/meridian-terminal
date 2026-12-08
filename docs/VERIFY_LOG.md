@@ -9,6 +9,7 @@ existed.
 
 | Date | Study | Rule / parameter | Default implemented | Pinned test | Reference checked | Status |
 |---|---|---|---|---|---|---|
+| 2026-12-08 | Seasonal Composite (FSC method) | Year normalisation (`detrend`) | on: each year's path minus its own drift × (week + 1) ÷ 53, so every year ends at 0 | `seasonal.test.ts` › matches a naive oracle, detrended and raw; `verify.test.ts` | cycles.org seasonality charts (method not stated) | open |
 | 2026-12-08 | Dominant Cycles (FSC method) | HP detrending λ (`trendCutoff`) | 0 = λ that halves a cycle of twice `maxPeriod` bars | `cycles.test.ts` › Hodrick–Prescott trend…; `verify.test.ts` | FSC Cycle Scanner white paper (names the HP filter, no λ) | open — FSC's λ is unpublished |
 | 2026-12-08 | Dominant Cycles (FSC method) | Current phase (`phaseCycles`) | 2: phase from the two most recent whole cycles | `cycles.test.ts` › finds a pure cycle…; `verify.test.ts` | FSC white paper ("a shorter subset", no length) | open |
 | 2026-12-08 | Dominant Cycles (FSC method) | Bartels test and threshold (`minGenuine`) | classic Bartels on whole-cycle segments, keep genuine ≥ **49 %** | `cycles.test.ts` › Bartels score…, drops cycles below…; `verify.test.ts` | FSC white paper (49 % threshold, genuine % = (1 − score) × 100) | open — FSC uses "a more sophisticated" unpublished variant. On noise the classic score is uniform, so ~half of noise peaks pass 49 % |

@@ -388,6 +388,9 @@ alone. *Compact* (the default) keeps the small boxed style.
 
 ## Cycles (FSC method)
 
+The *Cycles (FSC method)* category holds three studies built on the published work of the Foundation for the Study
+of Cycles (cycles.org): Dominant Cycles, Seasonal Composite and Decennial Pattern.
+
 **Dominant Cycles** (Studies → *Cycles (FSC method)*) looks for regular rhythms in price the way the Foundation for the
 Study of Cycles describes for its Cycle Scanner. Each scan takes the last 300 closes and:
 
@@ -414,6 +417,20 @@ like `Cycle 42 · 78% · Low in 5`.
 - Turn on *Analyse log prices* for long histories with big percentage moves (crypto, decades of stock data).
 - The white paper does not publish its λ, how much recent data sets the phase, or its exact Bartels variant. Those three
   inputs carry ⚠ marks and may change once they can be checked against the FSC's own tool.
+
+**Seasonal Composite** averages the path of every complete past year, week by week: the same kind of chart the Foundation
+draws for the Dow over about 90 years, but from this symbol's own history. By default each year's own gain or loss is
+removed first, so the line shows the *shape* of a typical year rather than the average annual return. `SL` / `SH` labels
+(and the `SEASONAL_LOW` / `SEASONAL_HIGH` signals) mark the first bar of the weeks where that shape bottoms and peaks. The
+price chart gets a dashed projection of the next year with dated *Seasonal low* and *Seasonal high*. The Data Window and the
+status chip say how the next 4 weeks went in past years (average change, % of years up), which is the number to check
+before trusting a seasonal turn. It needs 5 complete years, so use it on daily charts with at least that much history, or
+on weekly charts.
+
+**Decennial Pattern** groups calendar-year returns by the last digit of the year (years ending in 5, in 0, …), as the
+Foundation does for 1900–2019. Its pane shows the average for the current year's digit as a histogram and this year so far
+as a line. With one century of data each digit has only ten years behind it, so treat it as background, not a signal. Use
+a weekly or monthly chart: a daily chart's first load holds only a few years.
 
 ---
 
