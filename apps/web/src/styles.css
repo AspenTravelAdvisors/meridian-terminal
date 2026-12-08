@@ -346,10 +346,76 @@ body {
   fill: var(--tron-dim);
 }
 .tron-label {
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.06em;
   pointer-events: none;
+}
+.tron-flag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  fill: var(--tron-bg);
+  pointer-events: none;
+}
+.tron-frame {
+  display: flex;
+}
+.tron-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  outline: none;
+  user-select: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tron-edge) transparent;
+}
+.tron-scroll[data-pan] {
+  cursor: grab;
+}
+.tron-scroll[data-pan]:active {
+  cursor: grabbing;
+}
+.tron-scroll:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.tron-nav {
+  position: absolute;
+  top: 3px;
+  height: 16px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tron-line);
+  background: var(--tron-panel);
+  border: 1px solid var(--tron-line);
+  box-shadow: 0 0 calc(8px * var(--tron-glow)) var(--tron-halo);
+}
+.tron-nav:hover {
+  background: var(--tron-halo);
+}
+.tron-nav-l {
+  left: 44px;
+}
+.tron-nav-r {
+  right: 24px;
+}
+.tron-nav span {
+  opacity: 0.7;
+}
+.tron-beyond {
+  position: absolute;
+  right: 24px;
+  bottom: 44px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tron-line);
 }
 .tron-glow {
   opacity: var(--tron-glow);
@@ -467,6 +533,8 @@ body {
   color: var(--tron-line);
 }
 .tron-when {
+  font-size: 12.5px;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -480,6 +548,41 @@ body {
   font-size: 9.5px;
   letter-spacing: 0.04em;
   color: var(--tron-dim);
+}
+.tron-trig {
+  display: grid;
+  grid-template-columns: 7.5em 4.5em 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 4px;
+  text-align: left;
+  font: inherit;
+  font-size: 11px;
+  color: var(--tron-text);
+  background: transparent;
+  border-bottom: 1px solid var(--tron-grid-2);
+}
+.tron-trig:hover,
+.tron-trig[aria-pressed='true'] {
+  background: var(--tron-halo);
+}
+.tron-trig-date {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tron-trig-what {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tron-trig-what b {
+  color: var(--tron-line);
+  letter-spacing: 0.1em;
 }
 .tron-note {
   margin-top: 10px;

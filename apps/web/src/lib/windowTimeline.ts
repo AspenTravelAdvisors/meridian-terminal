@@ -102,5 +102,42 @@ export function findAlignments(items: readonly WindowItem[]): Alignment[] {
   return out.sort((p, q) => p.from - q.from || (p.side === 'buy' ? -1 : 1));
 }
 
+export interface TriggerGroup {
+  side: WindowSide;
+  /** the day the group's windows open (for intraday timeframes, the bar open itself) */
+  t: number;
+  items: WindowItem[];
+}
+
+/**
+ * Trigger dates: windows on the same side that open on the same day share one date flag. `dayOf` maps a time to the
+ * start of its local day. Intraday windows keep their exact bar open. Sorted by date, buy before sell.
+ */
+export function triggerGroups(items: readonly WindowItem[], dayOf: (t: number) => number): TriggerGroup[] {
+  const groups = new Map<string, TriggerGroup>();
+  for (const it of items) {
+    const t = tfRank(it.tf) < tfRank('1D') ? it.from : dayOf(it.from);
+    const key = `${it.side}:${t}`;
+    const g = groups.get(key);
+    if (g) g.items.push(it);
+    else groups.set(key, { side: it.side, t, items: [it] });
+  }
+  return [...groups.values()].sort((a, b) => a.t - b.t || (a.side === b.side ? 0 : a.side === 'buy' ? -1 : 1));
+}
+
+/**
+ * Stack labels laid out left to right (sorted by `x0`) into lanes: each goes in the first lane that is clear by `gap`.
+ * When all `maxLanes` are taken, it goes in the lane that clears first and may overlap.
+ */
+export function packLanes(spans: readonly { x0: number; x1: number }[], maxLanes: number, gap = 4): number[] {
+  const ends: number[] = [];
+  return spans.map((s) => {
+    let lane = ends.findIndex((e) => e + gap <= s.x0);
+    if (lane < 0) lane = ends.length < maxLanes ? ends.length : ends.indexOf(Math.min(...ends));
+    ends[lane] = Math.max(ends[lane] ?? Number.NEGATIVE_INFINITY, s.x1);
+    return lane;
+  });
+}
+
 export const KIND_LABEL: Record<WindowKind, string> = { setup9: 'Setup 9', seq13: 'Seq 13', combo13: 'Combo 13' };
 export const TF_SHORT = (tf: Interval) => (tf === '1D' ? 'D' : tf === '1W' ? 'W' : tf === '1M' ? 'M' : tf === '3M' ? 'Q' : tf.toUpperCase());

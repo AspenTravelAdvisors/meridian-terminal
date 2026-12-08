@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findAlignments, type WindowItem, windowItems } from '../src/lib/windowTimeline';
+import { findAlignments, packLanes, triggerGroups, type WindowItem, windowItems } from '../src/lib/windowTimeline';
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
@@ -87,5 +87,60 @@ describe('findAlignments — overlap across timeframes', () => {
       [14, 21, '1M+1W'],
     ]);
     expect(out[1].items).toEqual(expect.arrayContaining([m, w, d1, d2]));
+  });
+});
+
+describe('triggerGroups — one date flag per side and day', () => {
+  const dayOf = (t: number) => t - (t % DAY);
+
+  it('merges same-side windows that open on the same day, keeps sides and days apart, sorts by date', () => {
+    const w = item({ tf: '1W', from: MON + 2 * DAY, to: MON + 30 * DAY });
+    const d = item({ tf: '1D', from: MON + 2 * DAY + 3_600_000, to: MON + 4 * DAY, kind: 'setup9' });
+    const s = item({ tf: '1D', from: MON + 2 * DAY, to: MON + 3 * DAY, side: 'sell' });
+    const early = item({ tf: '1M', from: MON, to: MON + 60 * DAY });
+    const g = triggerGroups([w, d, s, early], dayOf);
+    expect(g.map((x) => [x.side, x.t, x.items.length])).toEqual([
+      ['buy', MON, 1],
+      ['buy', MON + 2 * DAY, 2],
+      ['sell', MON + 2 * DAY, 1],
+    ]);
+  });
+
+  it('intraday windows keep their exact bar open', () => {
+    const a = item({ tf: '4h', from: MON + 4 * 3_600_000, to: MON + 8 * 3_600_000 });
+    const b = item({ tf: '4h', from: MON + 8 * 3_600_000, to: MON + 12 * 3_600_000 });
+    expect(triggerGroups([a, b], dayOf).map((x) => x.t)).toEqual([a.from, b.from]);
+  });
+});
+
+describe('packLanes — stacking date flags', () => {
+  it('reuses a lane once it is clear and opens a new one on overlap', () => {
+    expect(
+      packLanes(
+        [
+          { x0: 0, x1: 50 },
+          { x0: 20, x1: 70 },
+          { x0: 60, x1: 90 },
+          { x0: 80, x1: 120 },
+        ],
+        3,
+      ),
+    ).toEqual([0, 1, 0, 1]);
+  });
+
+  it('respects the gap', () => {
+    expect(packLanes([{ x0: 0, x1: 50 }, { x0: 52, x1: 60 }], 3, 4)).toEqual([0, 1]);
+  });
+
+  it('never opens more than maxLanes; overflow goes to the lane that clears first', () => {
+    const lanes = packLanes(
+      [
+        { x0: 0, x1: 100 },
+        { x0: 1, x1: 40 },
+        { x0: 2, x1: 60 },
+      ],
+      2,
+    );
+    expect(lanes).toEqual([0, 1, 1]);
   });
 });
