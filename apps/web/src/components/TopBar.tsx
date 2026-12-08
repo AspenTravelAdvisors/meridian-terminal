@@ -11,7 +11,6 @@ import {
   Keyboard,
   LayoutGrid,
   Moon,
-  PanelsTopLeft,
   Plus,
   Redo2,
   Save,
@@ -21,6 +20,8 @@ import {
   Undo2,
   UserRound,
 } from 'lucide-react';
+import type { Bar } from '@meridian/engine';
+import type { CSSProperties } from 'react';
 import { snapshotters } from '../chart/bus';
 import { canvasToBlob, download } from '../lib/download';
 import { useAccount } from '../state/account';
@@ -32,6 +33,13 @@ import { Menu, MenuItem, MenuLabel, MenuSep, Tooltip } from './ui';
 
 const QUICK: Interval[] = ['1m', '5m', '15m', '1h', '4h', '1D', '1W', '1M'];
 const label = (iv: Interval) => (iv === '1D' ? 'D' : iv === '1W' ? 'W' : iv === '1M' ? 'M' : iv === '3M' ? '3M' : iv);
+
+/** Top-bar tint: green when the active chart's latest bar closed above the prior close, orange when below. */
+function dayMood(bars: readonly Bar[] | undefined): string | undefined {
+  if (!bars || bars.length < 2) return undefined;
+  const d = bars[bars.length - 1].c - bars[bars.length - 2].c;
+  return d > 0 ? 'var(--up)' : d < 0 ? 'var(--down)' : undefined;
+}
 
 export async function snapshot(scope: 'pane' | 'grid') {
   const ws = useWorkspace.getState();
@@ -78,9 +86,10 @@ export function TopBar() {
   const replay = useUi((s) => s.replay[pane.id]);
   const theme = settings.theme;
   const dark = document.documentElement.dataset.theme !== 'light';
+  const mood = useUi((s) => dayMood(s.runtime[pane.id]?.bars));
 
   return (
-    <header className="flex h-13 shrink-0 items-center gap-1 overflow-x-auto bg-bg px-3" role="toolbar" aria-label="Chart toolbar">
+    <header className="mood-bar flex h-[46px] shrink-0 items-center gap-1 overflow-x-auto px-3" style={{ '--mood': mood } as CSSProperties} role="toolbar" aria-label="Chart toolbar">
       <div className="mr-3 flex items-center gap-2 font-bold tracking-tight">
         <svg viewBox="0 0 64 64" className="size-5" aria-hidden>
           <path d="M8 46 L22 28 L31 36 L42 16 L56 26" fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
@@ -88,7 +97,7 @@ export function TopBar() {
         </svg>
         <span className="hidden text-[15px] md:inline">Meridian</span>
       </div>
-      <button className="btn h-9 w-44 justify-between bg-panel-2 text-[13px] font-bold hover:bg-raised lg:w-60" onClick={() => ui.set({ symbolSearch: { open: true, initial: '', target: 'pane' } })} aria-label="Symbol search" title="Symbol search (just start typing)">
+      <button className="btn w-40 justify-between bg-white/8 text-[13px] hover:bg-white/14 lg:w-52 [[data-theme=light]_&]:bg-black/5" onClick={() => ui.set({ symbolSearch: { open: true, initial: '', target: 'pane' } })} aria-label="Symbol search" title="Symbol search (just start typing)">
         <span className="flex items-center gap-1.5">
           <Search className="size-4 text-dim" />
           <span className="max-w-56 truncate">{pane.symbol}</span>
@@ -216,13 +225,6 @@ export function TopBar() {
           </MenuItem>
         )}
       </Menu>
-      <Menu trigger={<button className="btn-ghost" aria-label="Panels"><PanelsTopLeft className="size-4" /><span className="hidden xl:inline">Panels</span></button>}>
-        {PANEL_DEFS.map((d) => (
-          <MenuItem key={d.id} onSelect={() => openPanel(d.id)}>
-            {d.title}
-          </MenuItem>
-        ))}
-      </Menu>
       <Tooltip content={<span>Undo <span className="kbd">Ctrl Z</span></span>}>
         <button className="icon-btn" aria-label="Undo" onClick={() => useDrawings.getState().undo()}>
           <Undo2 className="size-4" />
@@ -240,6 +242,13 @@ export function TopBar() {
         </MenuItem>
       </Menu>
       <div className="ml-auto flex items-center gap-1">
+        <Menu trigger={<button className="btn mr-2" aria-label="Panels"><Plus className="size-3.5" /><span className="hidden md:inline">Add panel</span></button>}>
+          {PANEL_DEFS.map((d) => (
+            <MenuItem key={d.id} onSelect={() => openPanel(d.id)}>
+              {d.title}
+            </MenuItem>
+          ))}
+        </Menu>
         <Tooltip content={<span>Command palette <span className="kbd">Ctrl K</span></span>}>
           <button className="icon-btn" aria-label="Command palette" onClick={() => ui.set({ paletteOpen: true })}>
             <Command className="size-4" />

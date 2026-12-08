@@ -47,7 +47,7 @@ export function chartOptions(t: ChartTheme): DeepPartial<ChartOptions> {
   return {
     autoSize: true,
     layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.text, fontSize: 11, fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif", attributionLogo: false, panes: { separatorColor: t.border, separatorHoverColor: t.grid, enableResize: true } },
-    grid: { vertLines: { visible: false }, horzLines: { color: t.grid } },
+    grid: { vertLines: { visible: false }, horzLines: { visible: false } },
     crosshair: { mode: CrosshairMode.Normal, vertLine: { color: t.crosshair, style: LineStyle.Dashed, labelBackgroundColor: t.raised }, horzLine: { color: t.crosshair, style: LineStyle.Dashed, labelBackgroundColor: t.raised } },
     rightPriceScale: { borderVisible: false, borderColor: t.border, scaleMargins: { top: 0.08, bottom: 0.08 } },
     timeScale: { borderVisible: false, borderColor: t.border, timeVisible: true, secondsVisible: false, rightOffset: RIGHT_MARGIN, barSpacing: 7, minBarSpacing: 0.5 },

@@ -23,8 +23,8 @@ const components: Record<string, FunctionComponent<IDockviewPanelProps>> = {
   ...Object.fromEntries(PANEL_DEFS.map((d) => [d.id, wrap(PANELS[d.id])])),
 };
 
-// Spaced theme: each group is a rounded card on the canvas, 8px apart (styles.css § dockview).
-const dockTheme = { ...themeDark, name: 'meridian', className: 'dockview-theme-dark dockview-theme-meridian', gap: 8, dndOverlayMounting: 'absolute' as const, dndPanelOverlay: 'group' as const };
+// Flush, square widgets split by 4px gutters (styles.css § dockview).
+const dockTheme = { ...themeDark, name: 'meridian', className: 'dockview-theme-dark dockview-theme-meridian', gap: 4 };
 
 function onReady(e: DockviewReadyEvent) {
   setDockApi(e.api);
@@ -52,7 +52,7 @@ export default function DesktopShell() {
     <>
       <a href="#main-chart" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-accent focus:px-2 focus:py-1 focus:text-white">Skip to chart</a>
       <TopBar />
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 border-y-4 border-gutter">
         <DrawingToolbar />
         <main id="main-chart" className="min-w-0 flex-1">
           <DockviewReact components={components} onReady={onReady} theme={dockTheme} />

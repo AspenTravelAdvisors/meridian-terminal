@@ -76,7 +76,7 @@ export function DrawingToolbar({ orientation = 'vertical' }: { orientation?: 've
   const groupCls = h ? 'flex shrink-0 items-center gap-0.5 border-l border-border pl-1' : 'mt-1 flex flex-col items-center gap-0.5 border-t border-border pt-1';
   return (
     <nav
-      className={h ? 'flex h-11 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-border bg-panel px-1.5' : 'mx-2 mb-2 flex w-11 shrink-0 flex-col items-center gap-0.5 overflow-y-auto rounded-(--radius-card) border border-border bg-panel py-1.5'}
+      className={h ? 'flex h-11 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-border bg-panel px-1.5' : 'flex w-11 shrink-0 flex-col items-center gap-0.5 overflow-y-auto border-r-4 border-gutter bg-panel py-1.5'}
       aria-label="Drawing tools"
     >
       <Tooltip side="right" content="Cursor (Esc)">

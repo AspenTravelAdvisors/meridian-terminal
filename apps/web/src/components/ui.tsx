@@ -8,7 +8,7 @@ export function Modal({ open, onOpenChange, title, children, width = 560, footer
       <D.Portal>
         <D.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
         <D.Content
-          className="fixed left-1/2 top-[8vh] z-50 flex max-h-[84vh] w-[calc(100vw-24px)] max-w-(--modal-w) -translate-x-1/2 flex-col rounded-2xl border border-border bg-panel text-text shadow-[var(--shadow)] focus:outline-none mobile:inset-0 mobile:top-0 mobile:h-dvh mobile:max-h-none mobile:w-full mobile:max-w-none mobile:translate-x-0 mobile:rounded-none mobile:border-0 mobile:pt-[env(safe-area-inset-top)] mobile:pb-[env(safe-area-inset-bottom)]"
+          className="fixed left-1/2 top-[8vh] z-50 flex max-h-[84vh] w-[calc(100vw-24px)] max-w-(--modal-w) -translate-x-1/2 flex-col rounded-xl border border-border bg-panel text-text shadow-[var(--shadow)] focus:outline-none mobile:inset-0 mobile:top-0 mobile:h-dvh mobile:max-h-none mobile:w-full mobile:max-w-none mobile:translate-x-0 mobile:rounded-none mobile:border-0 mobile:pt-[env(safe-area-inset-top)] mobile:pb-[env(safe-area-inset-bottom)]"
           style={{ '--modal-w': `${width}px` } as CSSProperties}
           aria-describedby={description ? undefined : undefined}
         >
@@ -32,7 +32,7 @@ export function Tooltip({ content, children, side = 'bottom' }: { content: React
     <Tip.Root delayDuration={350}>
       <Tip.Trigger asChild>{children}</Tip.Trigger>
       <Tip.Portal>
-        <Tip.Content side={side} sideOffset={6} className="z-[60] max-w-xs rounded-lg bg-raised px-2.5 py-1.5 text-[11px] font-medium text-text shadow-[var(--shadow)]">
+        <Tip.Content side={side} sideOffset={6} className="z-[60] max-w-xs rounded-md bg-raised px-2.5 py-1.5 text-[11px] font-medium text-text shadow-[var(--shadow)]">
           {content}
         </Tip.Content>
       </Tip.Portal>
@@ -46,7 +46,7 @@ export function Menu({ trigger, children, align = 'start' }: { trigger: ReactNod
     <M.Root>
       <M.Trigger asChild>{trigger}</M.Trigger>
       <M.Portal>
-        <M.Content align={align} sideOffset={4} className="z-[55] max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto rounded-xl border border-border bg-panel-2 p-1.5 text-[12px] text-text shadow-[var(--shadow)] mobile:min-w-56 mobile:text-[14px]">
+        <M.Content align={align} sideOffset={4} className="z-[55] max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto rounded-lg border border-border-strong bg-panel-2 p-1 text-[12px] text-text shadow-[var(--shadow)] mobile:min-w-56 mobile:text-[14px]">
           {children}
         </M.Content>
       </M.Portal>
@@ -55,7 +55,7 @@ export function Menu({ trigger, children, align = 'start' }: { trigger: ReactNod
 }
 export function MenuItem({ children, onSelect, active, disabled, hint }: { children: ReactNode; onSelect(): void; active?: boolean; disabled?: boolean; hint?: string }) {
   return (
-    <M.Item disabled={disabled} onSelect={onSelect} className="flex cursor-default select-none items-center justify-between gap-4 rounded-lg px-2.5 py-1.5 font-medium outline-none mobile:py-2.5 data-[disabled]:opacity-40 data-[highlighted]:bg-raised" data-active={active}>
+    <M.Item disabled={disabled} onSelect={onSelect} className="flex cursor-default select-none items-center justify-between gap-4 rounded-md px-2.5 py-1.5 font-medium outline-none mobile:py-2.5 data-[disabled]:opacity-40 data-[highlighted]:bg-raised" data-active={active}>
       <span className={active ? 'text-accent' : ''}>{children}</span>
       {hint && <span className="kbd">{hint}</span>}
     </M.Item>
@@ -78,9 +78,9 @@ export function Switch({ checked, onChange, label, id, ariaLabel }: { checked: b
 export function Tabs({ tabs, value, onChange, children }: { tabs: { id: string; label: ReactNode }[]; value: string; onChange(v: string): void; children: ReactNode }) {
   return (
     <T.Root value={value} onValueChange={onChange} className="flex h-full min-h-0 flex-col">
-      <T.List className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-2 py-1.5">
+      <T.List className="flex shrink-0 gap-1 overflow-x-auto px-2 py-2">
         {tabs.map((t) => (
-          <T.Trigger key={t.id} value={t.id} className="shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-semibold mobile:py-2 mobile:text-[13px] text-dim hover:bg-raised hover:text-text data-[state=active]:bg-raised data-[state=active]:text-text">
+          <T.Trigger key={t.id} value={t.id} className="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[12px] font-bold mobile:py-2 mobile:text-[13px] text-faint hover:text-text data-[state=active]:bg-raised data-[state=active]:text-text">
             {t.label}
           </T.Trigger>
         ))}

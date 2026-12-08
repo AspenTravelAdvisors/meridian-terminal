@@ -3,12 +3,13 @@
 ## Unreleased
 
 ### Changed
-- **New look: a modern, consumer-grade trading desk** in place of the dense desktop-terminal style. True-black canvas
-  (light theme: soft grey) with every dock group drawn as a rounded card 8 px apart; the drawing rail is a card too.
-  Buttons, interval picker, tabs and chips are pills; dialogs and menus are rounder with sentence-case headings; table and
-  section headers drop the uppercase. Price colours are bright green / orange-red (`up`/`down`/`bull`/`bear` in the
-  standard palette); the colorblind palette is unchanged. Charts sit on the card colour (new `--chart-bg` token), hide
-  vertical grid lines and price/time scale borders, and use a dashed crosshair. No third-party logos or trade dress.
+- **New look, modelled on a modern retail trading workspace** in place of the dense desktop-terminal style. Widgets
+  sit flush and square on a black canvas, split by thin 4 px gutters, with plain bold tab titles. The top bar glows green
+  or orange with the active chart's latest move and has an **Add panel** button on the right. Buttons and inputs are
+  small-radius dark rectangles; intervals are plain text with the selected one boxed; table headers are bold sentence
+  case with no row lines. Price colours are bright green / orange (`up`/`down`/`bull`/`bear` in the standard palette;
+  the colorblind palette is unchanged). Charts sit on black (new `--chart-bg` token) with no grid or scale borders and a
+  dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
 - **Seasonal Composite and Decennial Pattern (FSC method)** in the Cycles category, the two other cycle views on

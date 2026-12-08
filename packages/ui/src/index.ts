@@ -20,8 +20,8 @@ export interface SignalPalette {
 }
 
 const STANDARD: Record<ThemeName, SignalPalette> = {
-  dark: { bull: '#21d46b', bear: '#ff5b3a', bullAlt: '#6ee7a0', bearAlt: '#ff9478', neutral: '#9aa0a7', warn: '#ffb224', info: '#4cc3ff', accent: '#a594ff', muted: '#62686f', up: '#21d46b', down: '#ff5b3a' },
-  light: { bull: '#0b9f4c', bear: '#e2401f', bullAlt: '#087a3a', bearAlt: '#b8300f', neutral: '#5a6169', warn: '#c97a00', info: '#0a84c9', accent: '#6d4fe0', muted: '#8b9299', up: '#0b9f4c', down: '#e2401f' },
+  dark: { bull: '#00c805', bear: '#ff5000', bullAlt: '#5fe063', bearAlt: '#ff8a4d', neutral: '#a3a3a6', warn: '#ffb000', info: '#4cc3ff', accent: '#b39dff', muted: '#6c6c70', up: '#00c805', down: '#ff5000' },
+  light: { bull: '#00a805', bear: '#e64800', bullAlt: '#007f04', bearAlt: '#b83a00', neutral: '#5d5d63', warn: '#c98a00', info: '#0a84c9', accent: '#6d4fe0', muted: '#8e8e94', up: '#00a805', down: '#e64800' },
 };
 
 const COLORBLIND: Record<ThemeName, SignalPalette> = {
