@@ -388,8 +388,9 @@ alone. *Compact* (the default) keeps the small boxed style.
 
 ## Cycles (FSC method)
 
-The *Cycles (FSC method)* category holds three studies built on the published work of the Foundation for the Study
-of Cycles (cycles.org): Dominant Cycles, Seasonal Composite and Decennial Pattern.
+The *Cycles (FSC method)* category holds four studies built on the published work of the Foundation for the Study
+of Cycles (cycles.org): Dominant Cycles, Cycle Composite, Seasonal Composite and Decennial Pattern. The Cycle Finder
+panel goes with them.
 
 **Dominant Cycles** (Studies → *Cycles (FSC method)*) looks for regular rhythms in price the way the Foundation for the
 Study of Cycles describes for its Cycle Scanner. Each scan takes the last 300 closes and:
@@ -431,6 +432,29 @@ on weekly charts.
 Foundation does for 1900–2019. Its pane shows the average for the current year's digit as a histogram and this year so far
 as a line. With one century of data each digit has only ten years behind it, so treat it as background, not a signal. Use
 a weekly or monthly chart: a daily chart's first load holds only a few years.
+
+**Cycle Composite and the Cycle Finder.** The FSC's own charts draw a composite of a few chosen cycles (say 184 and 357
+weeks on the S&P 500) right across the price chart and into the future. The **Cycle Finder** panel (Panels → *Cycle
+Finder*; phone: More) helps you choose them, and the **Cycle Composite** study draws the result.
+
+1. Open the finder with a weekly or daily chart active. It loads up to 5,000 bars and draws the **spectrum**: how strong each
+   cycle length is, on a log scale. Triangles mark the peaks (green when the Bartels test calls them genuine); dashed lines
+   mark commonly cited cycles (Hurst-style 20/40/80-day, annual, 40-month, 4-year, 9-year, decennial, …).
+2. The table lists each peak and each catalog cycle measured on its own: amplitude, strength, genuine %, which other
+   length it is a harmonic of, and when that cycle alone next bottoms and peaks.
+3. Tick cycles (or click their triangles) to build a composite. The magenta box gives its fit r² (hindsight), its
+   **test r** (fitted without the last 20 % of bars, then projected through them) and the share of random-phase cycles it
+   beats, plus the composite's next lows and highs.
+4. **Find best combination** tries every set of up to 3 of the ticked cycles (or of the strongest genuine peaks) and ranks
+   them by BIC on the fitted part only. Click a row to use it.
+5. **Draw on chart** adds or updates the Cycle Composite study: a magenta curve on its own scale, solid over history and
+   dashed ahead, with dated *Cycle low* / *Cycle high* marks. **Draw with test** also draws the divider where the fit ends,
+   so you can see how the projection did on bars it never saw.
+
+On SPY weekly since 1993 the finder's two strongest genuine peaks are 183 and 360 weeks, and the search ranks that pair
+first, close to the 184/357 the FSC charts use. Its test r on the last 7 years is about 0.56, better than 98 % of random
+phases. That is evidence of some timing skill, not a forecast: a composite with a low test r or one that beats fewer than
+90 % of random phases is a curve fitted to the past, and the panel says so.
 
 ---
 

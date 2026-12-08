@@ -475,4 +475,46 @@ table from the symbol's history.
   than half were up, otherwise neutral. Values carry every digit's average.
 - No signals. Weekly or monthly bars give the decades this needs; a daily chart's first load holds only a few years.
 
+## §14. Cycle Composite (`cycle-composite`) and the Cycle Finder panel
+The FSC Cycles App draws a composite of chosen cycles across the whole chart and into the future. This study does the same
+from a list of cycle lengths, and the Cycle Finder panel helps choose them. **The composite is a fit, not a signal:** it
+uses every bar in its window, so its past part is drawn in hindsight and changes as bars arrive. It is current-state
+geometry (like D-Wave's pivots) and emits no signals. Its honest check is the out-of-sample test below.
+
+**Fit.** Window = the last `window` bars (0 = all), log prices when `logPrice` (default on). Detrend with the HP filter of
+§11, cutoff `trendCutoff` (0 = twice the longest cycle). Least squares of the detrended series x on a constant plus
+cos(2π(t − T)/P_j) and sin(2π(t − T)/P_j) for each length P_j (any positive number of bars), T = the fit's last bar.
+Coefficients (a_j, b_j) give amplitude A_j = √(a_j² + b_j²) and phase θ_j = atan2(−b_j, a_j); the composite is
+Σ A_j cos(2π h ÷ P_j + θ_j) at h bars after T. Fit quality r² = 1 − RSS ÷ TSS. With an empty `periods` list the lengths are
+the `autoCycles` (default 3) strongest genuine cycles of a §11 scan of the window (minPeriod 10, maxPeriod window ÷ 3),
+skipping any within 20 % of a stronger one already chosen (neighbouring peaks are one cycle; fitting both makes a beat).
+
+**Out-of-sample test** (`testBars` = H > 0). Fit on the window minus its last H bars, with the HP filter run on those bars
+only, and project over the last H. The truth is the HP-detrended series of the whole window over those H bars. Test r =
+Pearson correlation of projection and truth. The baseline redraws every phase at random (200 draws, seeded mulberry32 with
+seed 1, so results are deterministic); the composite *beats* the share of draws whose correlation is lower than its own.
+
+**Drawing.** One curve from the window's first bar to `projectBars` past the last bar (0 = half the longest cycle), scaled
+to the visible part of the chart (its own vertical scale, not price). Solid over the data, dashed past the last bar; with a
+test, a divider marks where the fit ends. Dated *Cycle low* / *Cycle high* marks at the composite's first two local lows and
+first two local highs past the last bar.
+
+**Catalog** (commonly cited cycles, in calendar time, converted to bars with the series' bars per year = (bars − 1) ÷ years
+spanned): Hurst-style nominal 20, 40 and 80 days, 20 and 40 weeks, 18 and 54 months; annual; 40-month (Kitchin, the FSC's
+40-month stock cycle); 4-year (presidential); 9-year (Juglar); decennial (10 years); 18-year (Kuznets / real estate);
+54-year (Kondratieff). Shown only when the window holds at least two repetitions. These are names, not claims: each is
+measured on the data like any other length.
+
+**Cycle Finder panel.** Loads up to 5,000 bars of the active chart's symbol and interval, runs a §11 scan (shortest 10,
+longest = bars ÷ 3, all candidates kept) and draws the amplitude spectrum with its peaks and their genuine %. Each detected
+peak and catalog cycle is fitted on its own (amplitude as % of price for log prices, strength, genuine % from the scan at
+the nearest whole period, next projected low and high). **Find best combination:** candidates = the ticked cycles, or else
+the 10 strongest genuine peaks with neighbours within 20 % merged as above; every subset of 1 to `maxCycles` (default 3) is fitted on the training part (all but the
+test share, default 20 %) and ranked by BIC = n ln(RSS ÷ n) + (2k + 1) ln n, which trades fit against the number of
+cycles. The ranking never looks at the test part; the test r and random-phase share are reported beside it. A row is
+marked as a harmonic when its length is 2× (±5 %) or 3× (±5 %) another listed length. Turn dates count bars ahead at the
+average spacing of the last year of bars. *Draw on chart* writes the chosen lengths into a Cycle Composite study on the
+active chart (same log setting and trend cutoff); *Draw with test* also sets `testBars` to the panel's test share. The
+study refits on the bars the chart has loaded, so its phases and r² can differ slightly from the panel's.
+
 Every study in this file must appear in the Studies dialog with Inputs generated from its Zod schema and documented ⚠ VERIFY knobs.

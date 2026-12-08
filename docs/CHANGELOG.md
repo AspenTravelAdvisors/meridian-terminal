@@ -12,6 +12,14 @@
   dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
+- **Cycle Composite study and Cycle Finder panel (FSC style).** The composite draws chosen cycle lengths (or the strongest
+  distinct genuine ones) as one magenta curve on its own scale across the price chart and past the last bar, with dated
+  cycle lows and highs. With *Test bars* set it fits without the last bars, projects through them and reports the test
+  correlation against 200 random-phase redraws. The **Cycle Finder** panel shows the amplitude spectrum with its peaks,
+  commonly cited cycles (Hurst-style, annual, 40-month, 4-year, 9-year, decennial, Kuznets, Kondratieff) converted to
+  bars, each cycle's next turn, harmonics, and a BIC-ranked search for the combination that fits the past best, with its
+  out-of-sample score beside it. *Draw on chart* sends the choice to the study. New `Wave` geometry draws the curve.
+  `INDICATORS.md` §14.
 - **Seasonal Composite and Decennial Pattern (FSC method)** in the Cycles category, the two other cycle views on
   cycles.org, built from the symbol's own complete past years. *Seasonal* averages each year's path by week of the year
   (each year's own drift removed by default, ⚠ VERIFY), marks the weeks where the average bottoms and peaks (`SL` / `SH`,
