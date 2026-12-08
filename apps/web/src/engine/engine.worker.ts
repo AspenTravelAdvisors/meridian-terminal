@@ -60,7 +60,7 @@ self.onmessage = (ev: MessageEvent<EngineRequest>) => {
       // deterministic: re-run the DeMark-style studies on bars[0..i] with the inspector enabled at bar i
       const reqs = studies.flatMap((s) => {
         const def = getStudy(s.id);
-        return def && (def.category === 'DeMark' || def.category === 'Meridian' || def.category === 'Ichimoku') ? [{ def, cfg: resolveConfig(def, s.cfg), key: s.key }] : [];
+        return def && (def.category === 'DeMark' || def.category === 'Meridian' || def.category === 'Cycles' || def.category === 'Ichimoku') ? [{ def, cfg: resolveConfig(def, s.cfg), key: s.key }] : [];
       });
       const slice = bars.slice(0, m.i + 1).map((b) => ({ ...b, final: true }));
       const res = computeStudies(reqs, slice, { inspectAt: m.i, intervalMs, aux: Object.fromEntries(Object.entries(aux).map(([k, v]) => [k, v.slice(0, m.i + 1)])) });

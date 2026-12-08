@@ -13,6 +13,7 @@ const CAT_LABEL: Record<Category | 'Favorites' | 'Templates' | 'Scripts', string
   Favorites: '★ Favorites',
   DeMark: 'DeMark-style',
   Meridian: 'Meridian composites',
+  Cycles: 'Cycles (FSC method)',
   Ichimoku: 'Ichimoku',
   Trend: 'Trend',
   Momentum: 'Momentum',
