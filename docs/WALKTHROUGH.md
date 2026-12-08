@@ -456,10 +456,16 @@ timeframe on one calendar, so you can see at a glance when they line up:
 - Where bars from two or more timeframes overlap on the same side, a shaded **beam** runs down the rows and the **ALN** lane
   at the bottom shows a bar labelled with the timeframes (`W+D`). Sequential and Combo on the same timeframe don't count:
   that's what Count Consensus is for.
-- Hover or tab to any bar for its count and dates in the readout line under the timeline. The **Alignments** list gives
-  every overlap still ahead, with the counts behind it. Click a bar, a row label or an alignment to open that timeframe's
+- The **DUE** rail under the months flags the date each window opens (the earliest bar a 9 or 13 can print), in the
+  side's colour, with a dotted line down to the bar it marks. Windows of one side that open on the same day share a flag.
+- The timeline scrolls sideways past the chosen range to the furthest window: swipe on a trackpad, shift-scroll, drag
+  with the mouse, or tab to it and use the arrow keys. The button at the top right names the next trigger date off
+  screen and jumps to it; **‹ now** jumps back to today.
+- Hover or tab to any bar or flag for its count and dates in the readout line under the timeline. The **Alignments** list gives
+  every overlap still ahead, with the counts behind it. **Trigger dates** lists every window still ahead by the date it
+  opens, how many days away it is and where it is expected to land; click one to scroll the timeline to it. Click a bar, a row label or an alignment to open that timeframe's
   chart (an alignment opens its lowest timeframe).
-- Controls: **All / Buy / Sell**, range **1M / 3M / 6M / 1Y** (windows past the range are counted at the bottom right),
+- Controls: **All / Buy / Sell**, zoom **1M / 3M / 6M / 1Y** (how many days fill the panel; scroll for the rest),
   and **9s** / **Combo** to hide those marks; hidden marks also stop counting toward alignments. Your choices are
   remembered on this device.
 
