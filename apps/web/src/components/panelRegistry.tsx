@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { AccountPanel } from '../panels/Account';
 import { AlertLogPanel, AlertsPanel } from '../panels/Alerts';
 import { GuidePanel } from '../panels/Guide';
+import { CycleFinderPanel } from '../panels/CycleFinder';
 import { DataWindowPanel, ObjectTreePanel, RuleInspectorPanel, SymbolDetailsPanel } from '../panels/ChartInfo';
 import { PortfolioPanel } from '../panels/Portfolio';
 import { ScenarioPanel } from '../panels/Scenario';
@@ -29,6 +30,7 @@ export const PANELS: Record<string, ComponentType> = {
   matrix: MatrixPanel,
   tester: TesterPanel,
   scenario: ScenarioPanel,
+  cycles: CycleFinderPanel,
   script: ScriptEditorPanel,
   alertlog: AlertLogPanel,
   guide: GuidePanel,

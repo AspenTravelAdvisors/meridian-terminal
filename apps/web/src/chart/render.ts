@@ -21,7 +21,7 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts';
 import type { ChartType, ScaleMode, StudyInstanceCfg } from '../state/types';
-import type { ChartHit, CloudData, FanShape, GeoSegment, GhostCandle, HeatStripPrimitive, LabelColumn, LevelRun, LevelsPrimitive, MarkerItem, PivotPath, TextMarkersPrimitive } from './primitives';
+import type { ChartHit, CloudData, FanShape, GeoSegment, GhostCandle, WaveShape, HeatStripPrimitive, LabelColumn, LevelRun, LevelsPrimitive, MarkerItem, PivotPath, TextMarkersPrimitive } from './primitives';
 import { dropFailedRuns } from './labels';
 import { TEXT_FONT, groupKey, shown, styleGroupsOf, tint } from './styleElements';
 import type { TimeMap } from './timeMap';
@@ -218,6 +218,7 @@ export class StudyRenderer {
     const clouds: CloudData[] = [];
     const fans: FanShape[] = [];
     const ghosts: GhostCandle[] = [];
+    const waves: WaveShape[] = [];
     const columns: LabelColumn[] = [];
     const marks: MarkerItem[] = [...inp.extraMarkers];
     const heat = new Map<number, { bull: number; bear: number; neutral: number }>();
@@ -435,6 +436,13 @@ export class StudyRenderer {
         marksAhead = Math.max(marksAhead, fa.i0 + fa.mid.length - (n - 1));
       }
       for (const gh of g.ghosts ?? []) ghosts.push(faded ? { ...gh, faded } : gh);
+      // cycle composites on their own scale; the projection past the last bar needs dated slots like a fan
+      for (const wv of g.waves ?? []) {
+        const ws = c.style[groupKey('line', wv.group, wv.color)];
+        if (!shown(ws)) continue;
+        waves.push({ src: c.uid, i0: wv.i0, values: wv.values, last: wv.last, cut: wv.cut, label: wv.label, width: ws?.width, dash: ws?.dash, color: fade(tint(ws?.color ?? col(wv.color), ws?.opacity)) });
+        marksAhead = Math.max(marksAhead, wv.i0 + wv.values.length - 1 - (n - 1));
+      }
       for (const p of g.profiles ?? []) profiles.push({ ...p, color: fade(col('info')), upColor: fade(withAlpha(col('bull'), 0.5)) });
       // heat strip (only the soloed study's signals while one is soloed)
       if (!faded) for (const s of r.signals) {
@@ -446,7 +454,7 @@ export class StudyRenderer {
     ahead = Math.max(ahead, marksAhead);
     this.setFuture(tm, ahead > 0 ? ahead + FUTURE_PAD : 0);
     this.levels.ghostColors = { up: pal.up, down: pal.down };
-    this.levels.setData({ runs, segments, paths, timeMarks, profiles, clouds, fans, ghosts, last: n - 1 });
+    this.levels.setData({ runs, segments, paths, timeMarks, profiles, clouds, fans, waves, ghosts, last: n - 1 });
     this.markers.hollowProvisional = inp.hollowProvisional;
     this.markers.solo = solo;
     this.markers.emphasis = inp.signalEmphasis;

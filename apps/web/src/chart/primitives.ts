@@ -543,6 +543,18 @@ export interface FanShape {
   color: string;
   label?: string;
 }
+/** A curve on its own vertical scale (cycle composite): fitted to the visible part of the pane, dashed past `last`. */
+export interface WaveShape {
+  src?: string;
+  i0: number;
+  values: number[];
+  last: number;
+  cut?: number;
+  color: string;
+  width?: number;
+  dash?: Dash;
+  label?: string;
+}
 export interface GhostCandle {
   i: number;
   o: number;
@@ -574,6 +586,7 @@ export class LevelsPrimitive extends BasePrimitive {
   vrvp: (VolumeProfile & { color: string; upColor: string }) | null = null;
   clouds: CloudData[] = [];
   fans: FanShape[] = [];
+  waves: WaveShape[] = [];
   /** illustrative candles past the last bar, drawn faint */
   ghosts: GhostCandle[] = [];
   ghostColors = { up: '#22c55e', down: '#f43f5e' };
@@ -583,7 +596,7 @@ export class LevelsPrimitive extends BasePrimitive {
   protected override zOrder = 'normal' as const;
   private axisViews: ISeriesPrimitiveAxisView[] = [];
 
-  setData(p: Partial<Pick<LevelsPrimitive, 'runs' | 'segments' | 'paths' | 'timeMarks' | 'profiles' | 'clouds' | 'fans' | 'ghosts' | 'last'>>) {
+  setData(p: Partial<Pick<LevelsPrimitive, 'runs' | 'segments' | 'paths' | 'timeMarks' | 'profiles' | 'clouds' | 'fans' | 'waves' | 'ghosts' | 'last'>>) {
     Object.assign(this, p);
     this.axisViews = this.runs
       .filter((r) => r.label && r.i2 === this.last && !r.faded)
@@ -619,6 +632,75 @@ export class LevelsPrimitive extends BasePrimitive {
     }
     return lo <= hi ? { priceRange: { minValue: lo, maxValue: hi } } : null;
   }
+  /**
+   * Cycle composites: each curve is scaled to the band between 8% and 92% of the pane height over the visible bars (its
+   * values are not prices). Solid over the data, dashed past the last bar; a dotted divider marks where a fit ends and
+   * its out-of-sample test begins.
+   */
+  private drawWaves(ctx: Ctx, w: number, h: number, vr: { from: number; to: number }) {
+    for (const wv of this.waves) {
+      const a = Math.max(vr.from, wv.i0);
+      const b = Math.min(vr.to, wv.i0 + wv.values.length - 1);
+      if (b <= a) continue;
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let i = a; i <= b; i++) {
+        const v = wv.values[i - wv.i0];
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      if (!(hi > lo)) continue;
+      const top = h * 0.08;
+      const bot = h * 0.92;
+      const yOf = (v: number) => bot - ((v - lo) / (hi - lo)) * (bot - top);
+      ctx.strokeStyle = wv.color;
+      ctx.lineWidth = wv.width ?? 2;
+      ctx.lineJoin = 'round';
+      const stroke = (from: number, to: number, dashed: boolean) => {
+        if (to <= from) return;
+        setDash(ctx, dashed ? 'dashed' : (wv.dash ?? 'solid'), ctx.lineWidth);
+        ctx.beginPath();
+        let started = false;
+        for (let i = from; i <= to; i++) {
+          const x = this.x(i);
+          if (x === null) continue;
+          const y = yOf(wv.values[i - wv.i0]);
+          if (started) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+          started = true;
+        }
+        ctx.stroke();
+      };
+      stroke(a, Math.min(b, wv.last), false);
+      stroke(Math.max(a, wv.last), b, true);
+      if (wv.cut !== undefined && wv.cut >= a && wv.cut <= b) {
+        const x = this.x(wv.cut);
+        if (x !== null) {
+          ctx.globalAlpha = 0.7;
+          ctx.lineWidth = 1;
+          setDash(ctx, 'dotted');
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+          ctx.fillStyle = wv.color;
+          ctx.textAlign = 'right';
+          ctx.fillText('fit', x - 4, h - 38);
+          ctx.textAlign = 'left';
+          ctx.fillText('out-of-sample test', x + 4, h - 38);
+        }
+      }
+      if (wv.label && w >= 360) {
+        ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = wv.color;
+        ctx.textAlign = 'left';
+        ctx.fillText(wv.label, 8, h - 22);
+      }
+      ctx.setLineDash([]);
+    }
+  }
   setVrvp(v: LevelsPrimitive['vrvp']) {
     this.vrvp = v;
     this.update();
@@ -653,6 +735,7 @@ export class LevelsPrimitive extends BasePrimitive {
         ctx.fill();
       }
     }
+    this.drawWaves(ctx, w, h, vr);
     // forecast fans: bands filled widest first so the inner band reads darker, then the median path
     const fanEnds: { f: FanShape; x: number; top: number }[] = [];
     for (const f of this.fans) {

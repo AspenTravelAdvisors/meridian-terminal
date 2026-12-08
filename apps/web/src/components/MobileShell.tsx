@@ -34,6 +34,7 @@ import {
   Table2,
   Undo2,
   UserRound,
+  Waves,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ChartPane } from '../chart/ChartPane';
@@ -67,6 +68,7 @@ const MORE: { id: string; icon: ReactNode; blurb: string }[] = [
   { id: 'matrix', icon: <Grid3x3 className="size-5" />, blurb: 'Exhaustion state across timeframes' },
   { id: 'windows', icon: <CalendarRange className="size-5" />, blurb: 'When 9 / 13 windows line up across timeframes' },
   { id: 'tester', icon: <FlaskConical className="size-5" />, blurb: 'What happened after past signals' },
+  { id: 'cycles', icon: <Waves className="size-5" />, blurb: 'Find the cycles that fit the past and where they turn next' },
   { id: 'scenario', icon: <Calculator className="size-5" />, blurb: 'Option position P/L across prices, dates and volatility' },
   { id: 'inspector', icon: <Microscope className="size-5" />, blurb: 'Every rule checked on a bar' },
   { id: 'details', icon: <Info className="size-5" />, blurb: 'Symbol, session and data source' },
