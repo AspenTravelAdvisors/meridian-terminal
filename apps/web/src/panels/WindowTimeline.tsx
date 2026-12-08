@@ -133,9 +133,9 @@ function openTf(tf: Interval) {
 
 function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: readonly { id: T; text: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="tron-seg" role="group" aria-label={label}>
+    <div className="seg" role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
+        <button key={o.id} type="button" className="btn-ghost" data-active={value === o.id} aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
           {o.text}
         </button>
       ))}
@@ -145,8 +145,8 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
 
 function Toggle({ on, onChange, text, title }: { on: boolean; onChange: (v: boolean) => void; text: string; title: string }) {
   return (
-    <div className="tron-seg">
-      <button type="button" aria-pressed={on} onClick={() => onChange(!on)} title={title}>
+    <div className="seg">
+      <button type="button" className="btn-ghost" data-active={on} aria-pressed={on} onClick={() => onChange(!on)} title={title}>
         {text}
       </button>
     </div>
@@ -155,17 +155,17 @@ function Toggle({ on, onChange, text, title }: { on: boolean; onChange: (v: bool
 
 type Focus = { kind: 'items'; items: WindowItem[] } | { kind: 'align'; a: Alignment } | null;
 
-const LABEL_W = 40;
+const LABEL_W = 44;
 const PAD_R = 48;
 const AXIS_H = 22;
-const CHIP_H = 15;
-const CHIP_PITCH = 18;
+const CHIP_H = 17;
+const CHIP_PITCH = 21;
 const MAX_CHIP_LANES = 3;
-const LANE_H = 14;
+const LANE_H = 16;
 const LANE_GAP = 5;
 const ROW_PAD = 7;
 const MIN_ROW = 28;
-const CONF_H = 38;
+const CONF_H = 46;
 /** the plot never grows past this many pixels, however far out a window lies */
 const MAX_PLOT_W = 24_000;
 /** rough advance of one character of the 10px monospace flag text */
@@ -319,7 +319,7 @@ export function WindowTimelinePanel() {
     drag.current = null;
   };
 
-  const color = (side: 'buy' | 'sell') => (side === 'buy' ? 'var(--tron-buy)' : 'var(--tron-sell)');
+  const color = (side: 'buy' | 'sell') => (side === 'buy' ? 'var(--wt-buy)' : 'var(--wt-sell)');
   const onKey = (e: KeyboardEvent, f: () => void) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -343,15 +343,15 @@ export function WindowTimelinePanel() {
   const triggers = [...visible].filter((v) => v.to > now).sort((a, b) => a.from - b.from || tfRank(b.tf) - tfRank(a.tf));
 
   return (
-    <div className="panel-body tron">
-      <div className="tron-head">
+    <div className="panel-body wt">
+      <div className="wt-head">
         <div className="min-w-0">
-          <div className="tron-title">
-            Window Timeline <span className="tron-sym">{symbol}</span>
+          <div className="wt-title">
+            Window timeline <span className="wt-sym">{symbol}</span>
           </div>
-          <div className="tron-sub">DeMark-style 9 / 13 windows across timeframes</div>
+          <div className="wt-sub">DeMark-style 9 / 13 windows across timeframes</div>
         </div>
-        <div className="tron-controls">
+        <div className="wt-controls">
           <Seg
             label="Side"
             value={prefs.side}
@@ -369,45 +369,45 @@ export function WindowTimelinePanel() {
         </div>
       </div>
 
-      <div className="tron-stage" ref={stageRef}>
+      <div className="wt-stage" ref={stageRef}>
         {width > 0 && (
-          <div className="tron-frame">
+          <div className="wt-frame">
             {/* fixed label column: stays put while the plot scrolls */}
             <svg width={LABEL_W} height={height} className="block shrink-0" role="group" aria-label="Timeframes">
-              <line x1={0} x2={LABEL_W} y1={AXIS_H} y2={AXIS_H} style={{ stroke: 'var(--tron-edge)' }} />
+              <line x1={0} x2={LABEL_W} y1={AXIS_H} y2={AXIS_H} style={{ stroke: 'var(--border-strong)' }} />
               {RAIL_H > 0 && (
-                <text x={6} y={railTop + 11} className="tron-tf tron-tf-sm">
-                  DUE
+                <text x={8} y={railTop + 12.5} className="wt-tf-sm">
+                  Due
                 </text>
               )}
               {layout.map((r) => (
                 <g key={r.tf}>
-                  <line x1={0} x2={LABEL_W} y1={r.top} y2={r.top} style={{ stroke: 'var(--tron-grid-2)' }} />
+                  <line x1={0} x2={LABEL_W} y1={r.top} y2={r.top} style={{ stroke: 'var(--border)' }} />
                   <g
                     role="button"
                     tabIndex={0}
-                    className="tron-hit"
+                    className="wt-hit"
                     aria-label={`Open the ${r.tf} chart`}
                     onClick={() => openTf(r.tf)}
                     onKeyDown={(e) => onKey(e, () => openTf(r.tf))}
                   >
                     <rect x={0} y={r.top} width={LABEL_W - 6} height={r.h} style={{ fill: 'transparent' }} />
-                    <text x={8} y={r.top + r.h / 2 + 4} className="tron-tf">
+                    <text x={8} y={r.top + r.h / 2 + 4} className="wt-tf">
                       {TF_SHORT(r.tf)}
                     </text>
                   </g>
                 </g>
               ))}
-              <line x1={0} x2={LABEL_W} y1={rowsBottom} y2={rowsBottom} style={{ stroke: 'var(--tron-grid-2)' }} />
-              <text x={8} y={rowsBottom + 23} className="tron-tf tron-tf-sm">
-                ALN
+              <line x1={0} x2={LABEL_W} y1={rowsBottom} y2={rowsBottom} style={{ stroke: 'var(--border)' }} />
+              <text x={8} y={rowsBottom + 23} className="wt-tf-sm">
+                Align
               </text>
-              <line x1={LABEL_W - 0.5} x2={LABEL_W - 0.5} y1={0} y2={height} style={{ stroke: 'var(--tron-grid-2)' }} />
+              <line x1={LABEL_W - 0.5} x2={LABEL_W - 0.5} y1={0} y2={height} style={{ stroke: 'var(--border)' }} />
             </svg>
 
             <div
               ref={scrollRef}
-              className="tron-scroll"
+              className="wt-scroll"
               data-pan={scrollable || undefined}
               tabIndex={scrollable ? 0 : -1}
               role="region"
@@ -420,9 +420,6 @@ export function WindowTimelinePanel() {
             >
               <svg width={plotW} height={height} role="group" aria-label={`Window timeline for ${symbol}`} className="block">
                 <defs>
-                  <filter id={`${uid}-glow`} x="-20%" y="-200%" width="140%" height="500%">
-                    <feGaussianBlur stdDeviation="2.6" />
-                  </filter>
                   {(['buy', 'sell'] as const).map((s) => (
                     <pattern key={s} id={`${uid}-hatch-${s}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                       <rect width="5" height="5" style={{ fill: color(s), fillOpacity: 0.08 }} />
@@ -433,17 +430,17 @@ export function WindowTimelinePanel() {
 
                 {/* grid */}
                 {minor.map((t) => (
-                  <line key={`m${t}`} x1={x(t)} x2={x(t)} y1={rowsTop} y2={rowsBottom} style={{ stroke: 'var(--tron-grid)' }} />
+                  <line key={`m${t}`} x1={x(t)} x2={x(t)} y1={rowsTop} y2={rowsBottom} style={{ stroke: 'var(--grid)' }} />
                 ))}
                 {major.map((m) => (
                   <g key={`M${m.t}`}>
-                    <line x1={x(m.t)} x2={x(m.t)} y1={AXIS_H - 5} y2={height - 4} style={{ stroke: 'var(--tron-grid-2)' }} />
-                    <text x={x(m.t) + 3} y={AXIS_H - 9} className="tron-axis">
+                    <line x1={x(m.t)} x2={x(m.t)} y1={AXIS_H - 5} y2={height - 4} style={{ stroke: 'var(--border)' }} />
+                    <text x={x(m.t) + 3} y={AXIS_H - 9} className="wt-axis">
                       {m.label}
                     </text>
                   </g>
                 ))}
-                <line x1={0} x2={plotW} y1={AXIS_H} y2={AXIS_H} style={{ stroke: 'var(--tron-edge)' }} />
+                <line x1={0} x2={plotW} y1={AXIS_H} y2={AXIS_H} style={{ stroke: 'var(--border-strong)' }} />
 
                 {/* alignment beams, behind the bands */}
                 {alignments.map((a, k) => {
@@ -472,7 +469,7 @@ export function WindowTimelinePanel() {
                       key={`${f.g.side}${f.g.t}`}
                       role="button"
                       tabIndex={0}
-                      className="tron-hit"
+                      className="wt-hit"
                       aria-label={label}
                       style={{ opacity: dim ? 0.35 : 1 }}
                       onMouseEnter={() => focusItems(f.g.items)}
@@ -490,9 +487,8 @@ export function WindowTimelinePanel() {
                         strokeDasharray={lit ? undefined : '1 3'}
                         style={{ stroke: c, strokeOpacity: lit ? 0.95 : 0.5, strokeWidth: lit ? 1.4 : 1 }}
                       />
-                      <rect x={f.x0} y={fy} width={f.x1 - f.x0} height={CHIP_H} className="tron-glow" filter={`url(#${uid}-glow)`} style={{ fill: c, opacity: lit ? 0.9 : 0.35 }} />
-                      <rect x={f.x0} y={fy} width={f.x1 - f.x0} height={CHIP_H} rx={1} style={{ fill: c, stroke: lit ? 'var(--tron-text)' : 'none', strokeWidth: 1 }} />
-                      <text x={f.x0 + 5} y={fy + 11} className="tron-flag">
+                      <rect x={f.x0} y={fy} width={f.x1 - f.x0} height={CHIP_H} rx={3} style={{ fill: c, stroke: lit ? 'var(--text)' : 'none', strokeWidth: 1 }} />
+                      <text x={f.x0 + 6} y={fy + 12.5} className="wt-flag">
                         {f.text}
                       </text>
                     </g>
@@ -502,9 +498,9 @@ export function WindowTimelinePanel() {
                 {/* timeframe rows */}
                 {layout.map((r) => (
                   <g key={r.tf}>
-                    <line x1={0} x2={plotW} y1={r.top} y2={r.top} style={{ stroke: 'var(--tron-grid-2)' }} />
+                    <line x1={0} x2={plotW} y1={r.top} y2={r.top} style={{ stroke: 'var(--border)' }} />
                     {(r.loading || r.error || !r.items.length) && (
-                      <text x={Math.max(8, scrollLeft + 8)} y={r.top + r.h / 2 + 3} className="tron-axis">
+                      <text x={Math.max(8, scrollLeft + 8)} y={r.top + r.h / 2 + 3} className="wt-axis">
                         {r.loading ? 'scanning…' : r.error ? 'no data' : 'no active count'}
                       </text>
                     )}
@@ -522,7 +518,7 @@ export function WindowTimelinePanel() {
                           key={k}
                           role="button"
                           tabIndex={0}
-                          className="tron-hit"
+                          className="wt-hit"
                           aria-label={describeItem(it)}
                           style={{ opacity: dim ? 0.4 : 1 }}
                           onMouseEnter={() => focusItems([it])}
@@ -537,21 +533,14 @@ export function WindowTimelinePanel() {
                               <line x1={x0} x2={x0 + w} y1={ly + LANE_H / 2} y2={ly + LANE_H / 2} style={{ stroke: c, strokeWidth: 1, strokeOpacity: 0.6 }} />
                               <path
                                 d={`M${x0 + w / 2} ${ly} l${LANE_H / 2} ${LANE_H / 2} l${-LANE_H / 2} ${LANE_H / 2} l${-LANE_H / 2} ${-LANE_H / 2}z`}
-                                className="tron-glow"
-                                filter={`url(#${uid}-glow)`}
-                                style={{ fill: c }}
+                                style={{ fill: 'var(--panel)', stroke: c, strokeWidth: lit ? 2 : 1.4 }}
                               />
-                              <path
-                                d={`M${x0 + w / 2} ${ly} l${LANE_H / 2} ${LANE_H / 2} l${-LANE_H / 2} ${LANE_H / 2} l${-LANE_H / 2} ${-LANE_H / 2}z`}
-                                style={{ fill: 'var(--tron-panel)', stroke: c, strokeWidth: lit ? 2 : 1.4 }}
-                              />
-                              <text x={x0 + w / 2 + LANE_H / 2 + 4} y={ly + LANE_H - 3.5} className="tron-label" style={{ fill: c }}>
+                              <text x={x0 + w / 2 + LANE_H / 2 + 4} y={ly + LANE_H - 4} className="wt-label" style={{ fill: c }}>
                                 {label}
                               </text>
                             </>
                           ) : (
                             <>
-                              <rect x={x0} y={ly} width={w} height={LANE_H} rx={1.5} className="tron-glow" filter={`url(#${uid}-glow)`} style={{ fill: c, opacity: it.kind === 'combo13' ? 0.45 : undefined }} />
                               <rect
                                 x={x0}
                                 y={ly}
@@ -562,17 +551,17 @@ export function WindowTimelinePanel() {
                                 style={
                                   it.kind === 'combo13'
                                     ? { fill: `url(#${uid}-hatch-${it.side})`, stroke: c, strokeWidth: lit ? 1.8 : 1 }
-                                    : { fill: c, fillOpacity: 'var(--tron-fill)', stroke: c, strokeWidth: lit ? 1.8 : 1 }
+                                    : { fill: c, fillOpacity: 'var(--wt-fill)', stroke: c, strokeWidth: lit ? 1.8 : 1 }
                                 }
                               />
                               {/* leading edge: the earliest bar the count can finish on */}
                               <rect x={x0} y={ly - 1} width={2} height={LANE_H + 2} style={{ fill: c }} />
                               {w > label.length * 6.5 + 10 ? (
-                                <text x={x0 + 6} y={ly + LANE_H - 3.5} className="tron-label" style={{ fill: 'var(--tron-text)' }}>
+                                <text x={x0 + 6} y={ly + LANE_H - 4} className="wt-label" style={{ fill: 'var(--text)' }}>
                                   {label}
                                 </text>
                               ) : (
-                                <text x={x0 + w + 4} y={ly + LANE_H - 3.5} className="tron-label" style={{ fill: c }}>
+                                <text x={x0 + w + 4} y={ly + LANE_H - 4} className="wt-label" style={{ fill: c }}>
                                   {label}
                                 </text>
                               )}
@@ -583,7 +572,7 @@ export function WindowTimelinePanel() {
                     })}
                   </g>
                 ))}
-                <line x1={0} x2={plotW} y1={rowsBottom} y2={rowsBottom} style={{ stroke: 'var(--tron-grid-2)' }} />
+                <line x1={0} x2={plotW} y1={rowsBottom} y2={rowsBottom} style={{ stroke: 'var(--border)' }} />
 
                 {/* confluence lane */}
                 {alignments.map((a, k) => {
@@ -594,13 +583,13 @@ export function WindowTimelinePanel() {
                   const tfText = a.tfs.map(TF_SHORT).join('+');
                   const long = `${tfText} · ${fmtAt(a.from, a.tfs.some(isIntraday))}`;
                   const text = w > long.length * 6.5 + 8 ? long : w > tfText.length * 6.5 + 6 ? tfText : '';
-                  const ly = rowsBottom + 12 + (a.side === 'sell' && alignments.some((b) => b.side === 'buy' && b.from < a.to && b.to > a.from) ? 13 : 0);
+                  const ly = rowsBottom + 12 + (a.side === 'sell' && alignments.some((b) => b.side === 'buy' && b.from < a.to && b.to > a.from) ? 16 : 0);
                   return (
                     <g
                       key={k}
                       role="button"
                       tabIndex={0}
-                      className="tron-hit"
+                      className="wt-hit"
                       aria-label={describeAlign(a, now)}
                       onMouseEnter={() => setFocus({ kind: 'align', a })}
                       onMouseLeave={() => setFocus(null)}
@@ -609,10 +598,9 @@ export function WindowTimelinePanel() {
                       onClick={() => openTf(a.tfs[a.tfs.length - 1])}
                       onKeyDown={(e) => onKey(e, () => openTf(a.tfs[a.tfs.length - 1]))}
                     >
-                      <rect x={x0} y={ly} width={w} height={11} className="tron-glow" filter={`url(#${uid}-glow)`} style={{ fill: c }} />
-                      <rect x={x0} y={ly} width={w} height={11} style={{ fill: c, stroke: on ? 'var(--tron-text)' : 'none', strokeWidth: 1 }} />
+                      <rect x={x0} y={ly} width={w} height={14} rx={2} style={{ fill: c, stroke: on ? 'var(--text)' : 'none', strokeWidth: 1 }} />
                       {text && (
-                        <text x={x0 + w / 2} y={ly + 8.5} textAnchor="middle" className="tron-label" style={{ fill: 'var(--tron-bg)', fontWeight: 700 }}>
+                        <text x={x0 + w / 2} y={ly + 11} textAnchor="middle" className="wt-label" style={{ fill: 'var(--bg)' }}>
                           {text}
                         </text>
                       )}
@@ -621,29 +609,27 @@ export function WindowTimelinePanel() {
                 })}
 
                 {/* NOW */}
-                <g className="tron-now">
-                  <line x1={x(now)} x2={x(now)} y1={AXIS_H - 3} y2={height - 4} className="tron-glow" filter={`url(#${uid}-glow)`} style={{ stroke: 'var(--tron-line)', strokeWidth: 3 }} />
-                  <line x1={x(now)} x2={x(now)} y1={AXIS_H - 3} y2={height - 4} style={{ stroke: 'var(--tron-line)', strokeWidth: 1 }} />
-                  <rect x={Math.max(0, x(now) - 14)} y={2} width={28} height={11} rx={1} style={{ fill: 'var(--tron-line)' }} />
-                  <text x={Math.max(14, x(now))} y={10.5} textAnchor="middle" className="tron-label" style={{ fill: 'var(--tron-bg)', fontWeight: 700 }}>
-                    NOW
+                <g>
+                  <line x1={x(now)} x2={x(now)} y1={AXIS_H - 3} y2={height - 4} style={{ stroke: 'var(--text)', strokeWidth: 1 }} />
+                  <rect x={Math.max(0, x(now) - 20)} y={1} width={40} height={15} rx={3} style={{ fill: 'var(--text)' }} />
+                  <text x={Math.max(20, x(now))} y={12} textAnchor="middle" className="wt-label" style={{ fill: 'var(--bg)' }}>
+                    Today
                   </text>
                 </g>
               </svg>
             </div>
           </div>
         )}
-        <div className="tron-floor" aria-hidden />
 
         {scrollLeft > 8 && (
-          <button type="button" className="tron-nav tron-nav-l" onClick={scrollHome} title="Scroll back to today">
-            ‹ now
+          <button type="button" className="wt-nav wt-nav-l" onClick={scrollHome} title="Scroll back to today">
+            ‹ Today
           </button>
         )}
         {scrollable && later.length > 0 && (
           <button
             type="button"
-            className="tron-nav tron-nav-r"
+            className="wt-nav wt-nav-r"
             onClick={() => scrollToT(later[0].first)}
             title={`Scroll to the next trigger date off screen${later.length > 1 ? ` (${later.length - 1} more after it)` : ''}`}
             style={{ color: color(later[0].g.side), borderColor: color(later[0].g.side) }}
@@ -653,19 +639,19 @@ export function WindowTimelinePanel() {
           </button>
         )}
         {beyond.length > 0 && (
-          <span className="tron-beyond" title={beyond.map(describeItem).join('\n')}>
+          <span className="wt-beyond" title={beyond.map(describeItem).join('\n')}>
             +{beyond.length} too far out to draw
           </span>
         )}
       </div>
 
-      <div className="tron-hud" aria-live="polite">
+      <div className="wt-hud" aria-live="polite">
         {hud}
       </div>
 
-      <div className="tron-list">
-        <div className="tron-list-head">Alignments {upcoming.length > 0 && <span>· {upcoming.length}</span>}</div>
-        {!upcoming.length && <p className="tron-empty">{loading ? 'Scanning…' : 'None ahead. Windows on different timeframes do not overlap yet.'}</p>}
+      <div className="wt-list">
+        <div className="wt-list-head">Alignments {upcoming.length > 0 && <span>· {upcoming.length}</span>}</div>
+        {!upcoming.length && <p className="wt-empty">{loading ? 'Scanning…' : 'None ahead. Windows on different timeframes do not overlap yet.'}</p>}
         {upcoming.slice(0, 8).map((a, k) => {
           const intra = a.tfs.some(isIntraday);
           const lowest = a.tfs[a.tfs.length - 1];
@@ -674,7 +660,7 @@ export function WindowTimelinePanel() {
             <button
               key={k}
               type="button"
-              className="tron-row"
+              className="wt-row"
               aria-pressed={focusedAlign === a}
               onMouseEnter={() => setFocus({ kind: 'align', a })}
               onMouseLeave={() => setFocus(null)}
@@ -683,21 +669,21 @@ export function WindowTimelinePanel() {
               onClick={() => openTf(lowest)}
               title={`Open the ${lowest} chart`}
             >
-              <span className="tron-pill" style={{ color: color(a.side), borderColor: color(a.side) }}>
-                {a.side}
+              <span className="wt-pill" style={{ background: color(a.side) }}>
+                {a.side === 'buy' ? 'Buy' : 'Sell'}
               </span>
-              <span className="tron-tfs">{a.tfs.map(TF_SHORT).join('+')}</span>
-              <span className="tron-when">{spanText(a, intra)}</span>
-              <span className="tron-lead">{leadText(a.from, now)}</span>
-              <span className="tron-parts">{[...new Set(parts)].join(' · ')}</span>
+              <span className="wt-tfs">{a.tfs.map(TF_SHORT).join('+')}</span>
+              <span className="wt-when">{spanText(a, intra)}</span>
+              <span className="wt-lead">{leadText(a.from, now)}</span>
+              <span className="wt-parts">{[...new Set(parts)].join(' · ')}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="tron-list">
-        <div className="tron-list-head">Trigger dates {triggers.length > 0 && <span>· {triggers.length}</span>}</div>
-        {!triggers.length && <p className="tron-empty">{loading ? 'Scanning…' : 'No 9 or 13 windows ahead.'}</p>}
+      <div className="wt-list">
+        <div className="wt-list-head">Trigger dates {triggers.length > 0 && <span>· {triggers.length}</span>}</div>
+        {!triggers.length && <p className="wt-empty">{loading ? 'Scanning…' : 'No 9 or 13 windows ahead.'}</p>}
         {triggers.map((it, k) => {
           const intra = isIntraday(it.tf);
           const c = color(it.side);
@@ -706,7 +692,7 @@ export function WindowTimelinePanel() {
             <button
               key={k}
               type="button"
-              className="tron-trig"
+              className="wt-trig"
               aria-pressed={focusedItems?.length === 1 && focusedItems[0] === it}
               onMouseEnter={() => focusItems([it])}
               onMouseLeave={() => setFocus(null)}
@@ -715,20 +701,20 @@ export function WindowTimelinePanel() {
               onClick={() => scrollToT(it.from)}
               title="Show it on the timeline"
             >
-              <span className="tron-trig-date" style={{ color: c }}>
+              <span className="wt-trig-date" style={{ color: c }}>
                 {fmtAt(it.from, intra)}
               </span>
-              <span className="tron-lead">{leadText(it.from, now)}</span>
-              <span className="tron-trig-what">
+              <span className="wt-lead">{leadText(it.from, now)}</span>
+              <span className="wt-trig-what">
                 <b>{TF_SHORT(it.tf)}</b> <span style={{ color: c }}>{itemName(it)}</span> · count {it.count}/{n}
               </span>
-              <span className="tron-lead">{it.minBars === it.estBars ? '' : `to ${fmtAt(lastOf(it), intra)}`}</span>
+              <span className="wt-lead">{it.minBars === it.estBars ? '' : `to ${fmtAt(lastOf(it), intra)}`}</span>
             </button>
           );
         })}
       </div>
 
-      <p className="tron-note">
+      <p className="wt-note">
         The dated flags under the months mark the earliest day each window opens. Bars run from there (bright edge) to where the count lands at its pace so
         far. Hatched bars are Combo, diamonds are setup 9s. Scroll sideways, drag, or use the arrow keys to see windows further out; the zoom buttons set how
         many days fill the panel. A cancel or recycle can void a window first: it says when to watch, not that a turn will come.
