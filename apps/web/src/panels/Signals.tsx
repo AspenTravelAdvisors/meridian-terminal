@@ -12,7 +12,8 @@ import { compute } from '../engine/compute';
 import { postJson } from '../lib/api';
 import { describeBars, fmtMoney, fmtNum, fmtPct, fmtPrice, signalLabel } from '../lib/format';
 import { runScriptSandboxed } from '../engine/script';
-import { activePane, useOosLog, useScripts, useUi, useWatchlists, useWorkspace } from '../state/store';
+import { portfolioUniverses } from '../lib/portfolioUniverses';
+import { activePane, useOosLog, usePortfolio, useScripts, useUi, useWatchlists, useWorkspace } from '../state/store';
 import type { UserScript } from '../state/types';
 import { fetchMatrix, type MatrixCellDto } from './hooks';
 import { RuleBuilder, useTesterRules } from './RuleBuilder';
@@ -23,7 +24,10 @@ import { ByYear, PeriodControls, TrainTestCompare, WalkForwardView, defaultPerio
 
 function useUniverses() {
   const lists = useWatchlists((s) => s.lists);
-  return { ...Object.fromEntries(lists.map((l) => [`★ ${l.name}`, l.symbols])), ...UNIVERSES };
+  const accounts = usePortfolio((s) => s.accounts);
+  const txs = usePortfolio((s) => s.txs);
+  const held = useMemo(() => portfolioUniverses(accounts, txs), [accounts, txs]);
+  return { ...Object.fromEntries(lists.map((l) => [`★ ${l.name}`, l.symbols])), ...held, ...UNIVERSES };
 }
 
 const openSymbol = (s: string, iv?: Interval) => {

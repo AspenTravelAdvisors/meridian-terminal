@@ -479,8 +479,9 @@ weekends and holidays. As with the chart marks, a countdown can be cancelled or 
 
 ## Screener and MTF Matrix
 
-**Screener.** Pick a universe (US mega caps, sector ETFs, index ETFs, crypto majors, futures and FX, simulated, or any of your
-watchlists), a timeframe, the studies to evaluate, and how recent a signal must be ("within N bars"). Optionally keep only rows
+**Screener.** Pick a universe (US mega caps, sector ETFs, index ETFs, crypto majors, futures and FX, simulated, any of your
+watchlists, or your portfolio: one universe per account that has open positions, listed as **Portfolio: *account name***,
+plus **Portfolio: all accounts** when more than one account holds something), a timeframe, the studies to evaluate, and how recent a signal must be ("within N bars"). Optionally keep only rows
 with specific signals. Scans run on the server with the same engine as the chart. Sort by signal recency, symbol or change, and click a row to
 chart it.
 
@@ -507,7 +508,7 @@ larger trend.
 
 ## Signal Tester
 
-**Event study** (default): choose symbols (the active chart, a universe or a watchlist), a timeframe, a study and its signals,
+**Event study** (default): choose symbols (the active chart, a universe, a watchlist or a portfolio account), a timeframe, a study and its signals,
 and horizons (for example `1,5,10,20,60` bars). For each horizon you get the number of events, mean and median return, hit
 rate, the worst (MAE) and best (MFE) excursions, the 10th/90th percentiles, a **random-entry baseline** (same symbols, same
 horizons, seeded and reproducible), and **edge** (mean minus baseline). The histogram shows the full distribution.
