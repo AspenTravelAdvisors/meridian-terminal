@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Added
+- **Dominant Cycles (FSC method)**, in a new **Cycles** category of the Studies dialog. It follows the four steps the
+  Foundation for the Study of Cycles (cycles.org) publishes for its Cycle Scanner: detrend with a Hodrick–Prescott filter,
+  measure every cycle length with a Goertzel DFT over whole cycles, keep the spectral peaks a Bartels test scores at least
+  49 % genuine, and rank them by amplitude per bar. Its pane shows the composite of the strongest cycles against the
+  detrended price; the price pane gets a dashed projection one dominant cycle ahead and dated *Cycle low* / *Cycle high*
+  marks. `CL` / `CH` labels and the `CYCLE_LOW` / `CYCLE_HIGH` signals (alerts, screener, tester) mark the composite's
+  projected turns. The pane is rescanned every 5 bars at fixed bar indices, so it never looks ahead. The white paper gives
+  no λ, phase length or Bartels variant, so those are ⚠ VERIFY inputs (`INDICATORS.md` §11, `VERIFY_LOG.md`).
 - **Large D-Wave 5s.** D-Wave's *Up wave* and *Down wave* Style sections have a **Wave 5 at 2× size** switch (off by
   default) that draws the 5 label at twice the section's font size, so completed fifth waves stand out. Labels that would
   collide still move apart, and a big 5 under a trough drops lower to clear its pivot. Studies opt in with

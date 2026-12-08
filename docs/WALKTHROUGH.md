@@ -386,6 +386,37 @@ alone. *Compact* (the default) keeps the small boxed style.
 
 ---
 
+## Cycles (FSC method)
+
+**Dominant Cycles** (Studies → *Cycles (FSC method)*) looks for regular rhythms in price the way the Foundation for the
+Study of Cycles describes for its Cycle Scanner. Each scan takes the last 300 closes and:
+
+1. removes the trend (a Hodrick–Prescott filter, so what is left swings around zero);
+2. measures how strongly every cycle length from 10 to 100 bars is present (a Goertzel spectrum);
+3. keeps the peaks that repeat in phase across the window: the Bartels test turns that into a *genuine %*, and a cycle
+   needs 49 % or more;
+4. ranks what is left by **strength**, its amplitude per bar. A 60-bar swing of 200 points moves price more per bar than a
+   110-bar swing of 300 points, so it ranks first even though it is smaller.
+
+**Reading it.** The study's pane draws the **composite** (the strongest three cycles added together) over the **detrended
+price**. When the two move together, the cycles are describing the market well; when they drift apart, they are not. On
+the price chart a dashed line projects trend plus composite one dominant cycle ahead, starting at the last close, with dated
+**Cycle low** and **Cycle high** marks. `CL` / `CH` labels mark bars where the composite made a projected low or high; the
+same turns are the `CYCLE_LOW` / `CYCLE_HIGH` signals for alerts, the screener and the Signal Tester. The status chip reads
+like `Cycle 42 · 78% · Low in 5`.
+
+**Caveats.**
+- Cycles are timing tools, not price targets: use the dates, not the height of the projection.
+- A genuine % of 49 is a low bar. On pure noise about half of all spectral peaks pass it. Prefer cycles above 80 % that
+  persist over several scans (watch *Dominant period* in the Data Window).
+- The pane is rescanned every 5 bars (*Rescan every*), so it changes in small steps and never uses later bars. The
+  projection and status chip are rescanned on the newest bar and are redrawn as it changes.
+- Turn on *Analyse log prices* for long histories with big percentage moves (crypto, decades of stock data).
+- The white paper does not publish its λ, how much recent data sets the phase, or its exact Bartels variant. Those three
+  inputs carry ⚠ marks and may change once they can be checked against the FSC's own tool.
+
+---
+
 ## Ichimoku and the standard library
 
 **Ichimoku** (9/26/52, crypto preset 20/60/120/30): Tenkan and Kijun are range midpoints. The cloud is plotted 26 bars into

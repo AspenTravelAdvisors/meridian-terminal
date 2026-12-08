@@ -384,4 +384,53 @@ qualifying bar, so a flip after the news finalizes the marker later: **no look-a
 (1 company + 2 industry + 4 market), negative for a bearish flip. Headlines are not engine output: the chart adds them to
 each marker's tooltip from the same `/api/news` response.
 
+## §11. Dominant Cycles (`cycles`, Foundation for the Study of Cycles method)
+A cycle-analysis study following the four steps the Foundation for the Study of Cycles (FSC, cycles.org) describes in its
+public Cycle Scanner white paper (L. von Thienen): detrend, find cycles with a Goertzel DFT, keep the cycles that pass a
+Bartels test, and rank them by strength per bar. The white paper names the methods but not their settings; every setting
+below that it does not give is a ⚠ VERIFY input. Written in our own words; the study is labelled "FSC-method", not an FSC
+product.
+
+**Scan at bar `s`** (uses closes up to `s` only):
+1. *Window.* The last `N = min(window, s + 1)` closes (default 300), natural log when `logPrice` is on. A scan needs
+   `N ≥ minCycles × minPeriod`. Periods run from `minPeriod` (default 10) to `P = min(maxPeriod, ⌊N ÷ minCycles⌋)`
+   (defaults 100 and 3), whole bars.
+2. *Detrend* ⚠ VERIFY. Hodrick–Prescott trend τ of the window: minimise Σ(y − τ)² + λ Σ(Δ²τ)². λ comes from a cutoff
+   period `Pc` (the period the filter halves): λ = 1 ÷ (4 (1 − cos(2π ÷ Pc))²). `trendCutoff` = 0 (default) means
+   Pc = 2 × `maxPeriod`. Detrended series x = y − τ.
+3. *Spectrum (Goertzel).* For each period p: k = ⌊N ÷ p⌋ whole cycles ending at bar s, split into k segments of p bars
+   (segment 0 is the most recent). Each segment's Goertzel output at ω = 2π ÷ p gives a vector R_j = Σ x(t) e^(−iω(t − s))
+   (the phase reference is bar s for every segment, since each is a whole cycle). R = Σ R_j.
+   Amplitude A(p) = 2|R| ÷ (k p). Phase at bar s θ(p) = arg(Σ_{j < phaseCycles} R_j) ⚠ VERIFY (`phaseCycles`, default 2:
+   the white paper takes the current phase from a shorter, recent part of the data). The cycle is A cos(ω(t − s) + θ).
+4. *Candidates.* Periods strictly inside (minPeriod, P) whose amplitude is a local peak: A(p) > A(p − 1) and A(p) ≥ A(p + 1).
+5. *Bartels test.* Bartels score B = exp(−|R|² ÷ Σ|R_j|²) (the chance that k segment vectors with random phases add up to a
+   resultant this long). Genuine % = (1 − B) × 100. A candidate is kept when genuine % ≥ `minGenuine` (default 49, the
+   white paper's threshold) ⚠ VERIFY: the white paper calls its test "a more sophisticated" Bartels test and does not
+   publish it. Note: on pure noise B is uniform on 0–1, so about half of noise peaks pass 49 %; k whole cycles in phase give
+   at most 1 − e^(−k).
+6. *Rank.* Strength = A ÷ p (amplitude per bar). Sort kept cycles by strength, highest first (ties: shorter period);
+   the first is the **dominant cycle**. The composite uses the top `cycles` (default 3).
+7. *Trend at s.* τ(s) and slope τ(s) − τ(s − 1).
+
+**Per bar `i`** (the model is the latest scan at a bar `s ≤ i` with `s mod stride = 0`, default stride 5, so scans
+happen at the same bars whatever the history length):
+- `cycle` = Σ A_k cos(ω_k (i − s) + θ_k) over the composite cycles (the scan's projection carried forward).
+- `detrended` = y(i) − (τ(s) + slope × (i − s)).
+- Data columns: `period` (dominant), `genuine`, `strength`, `nextLow` / `nextHigh` (bars until the composite's next local
+  low / high, searched up to `maxPeriod` bars ahead; 0 = this bar).
+- **Turns.** Under the current model, bar i is a projected low when v(i) < v(i − 1) and v(i) ≤ v(i + 1) (high mirrored).
+  `CYCLE_LOW` (bull) / `CYCLE_HIGH` (bear) fire on bar i, with a `CL` / `CH` marker, unless the same kind fired less than
+  half the dominant period ago. These are projected turns, not confirmed ones.
+- No scan yet, or no cycle passes: the lines are NaN and nothing fires.
+
+**Projection (current state, redrawn every bar).** A fresh scan at the last bar T draws on the price pane: the path
+τ(T) + slope × h (`projectTrend`, default on) + composite(h), for h = 0 … H (`projectBars`, 0 = one dominant period),
+shifted so it starts at the last close (exp() back to price when `logPrice`); and dated time marks at the composite's
+projected lows and highs within H. `showFit` (off) also draws trend + composite back over the window. The status chip shows
+the dominant period, its genuine % and the next projected turn.
+
+**Cost.** A scan is O(N × (P − minPeriod)) plus an O(N) HP solve; per bar between scans O(`cycles`). With defaults a
+1,500-bar chart does 300 scans (a few ms); 50,000 bars take well under a second. Raise `stride` for long histories.
+
 Every study in this file must appear in the Studies dialog with Inputs generated from its Zod schema and documented ⚠ VERIFY knobs.

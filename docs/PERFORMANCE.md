@@ -31,6 +31,13 @@ Forward Cone is not in the 20-study bench. On its own it takes about 200 ms for 
 engine roughly 1.6× slower than the shipped bundle) and adds about 6 ms to a 1,500-bar chart. It runs Sequential, Ichimoku
 and DeM I internally and makes `horizon` × 4 histogram increments per bar. A live tick forks about 1 MB of state (≈1 ms).
 
+## Dominant Cycles
+
+Not in the 20-study bench either. A scan is O(window × periods) plus an O(window) Hodrick–Prescott solve; with defaults
+(300-bar window, periods 10–100, a scan every 5 bars) 50,000 bars take about 460 ms under Vitest and 1,500 bars about 13 ms.
+On a weekly BTC chart the status bar's engine time went from about 5 ms to about 17 ms with it on. Raise *Rescan every* for
+long histories. The projection rescans the last bar once per redraw.
+
 ## Where the time goes
 
 - **Study code** is about 80% of the run. The largest costs are Sequential (setup, countdown, TDST, risk and recycling on
