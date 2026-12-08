@@ -313,7 +313,7 @@ export function StatusBar() {
     return () => (removeEventListener('online', on), removeEventListener('offline', off));
   }, []);
   return (
-    <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-border bg-panel px-3 text-[10px] text-faint">
+    <footer className="flex h-6 shrink-0 items-center gap-3 bg-bg px-3 text-[10px] text-faint">
       <span className="shrink-0 whitespace-nowrap">Informational tool — analysis, not investment advice.</span>
       <span className="ml-auto flex min-w-0 items-center gap-3 whitespace-nowrap">
         {!online && <span className="text-warn">offline</span>}

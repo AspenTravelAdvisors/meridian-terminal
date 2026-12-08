@@ -1,44 +1,54 @@
-/* Meridian design tokens — dark (default) and light. Mirrors a pro trading-terminal look without any third-party trade dress. */
+/*
+ * Meridian design tokens — dark (default) and light.
+ * Look: a modern, consumer-grade trading desk — true-black canvas, widgets as rounded cards separated by gutters,
+ * pill controls, bright green / orange-red price colours, sentence-case type. No third-party logos or trade dress.
+ */
 :root,
 [data-theme='dark'] {
-  --bg: #0b0f14;
-  --panel: #111821;
-  --panel-2: #16202b;
-  --raised: #1b2733;
-  --border: #233140;
-  --border-strong: #2f4255;
-  --text: #d6dee7;
-  --text-dim: #8b9aab;
-  --text-faint: #5d6c7d;
-  --accent: #38bdf8;
-  --accent-2: #a78bfa;
-  --warn: #f59e0b;
-  --danger: #f43f5e;
-  --ok: #22c55e;
-  --focus: #38bdf8;
-  --grid: rgba(139, 154, 171, 0.08);
-  --crosshair: rgba(214, 222, 231, 0.35);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --bg: #000000; /* canvas / gutters between cards */
+  --panel: #0d0e10; /* cards */
+  --panel-2: #15171a;
+  --raised: #1e2024;
+  --border: #212428;
+  --border-strong: #33373d;
+  --text: #f4f5f6;
+  --text-dim: #9aa0a7;
+  --text-faint: #62686f;
+  --accent: #21d46b;
+  --accent-ink: #00110a; /* text on accent fills */
+  --accent-2: #a594ff;
+  --warn: #ffb224;
+  --danger: #ff5b3a;
+  --ok: #21d46b;
+  --focus: #21d46b;
+  --chart-bg: var(--panel);
+  --grid: rgba(255, 255, 255, 0.045);
+  --crosshair: rgba(244, 245, 246, 0.4);
+  --shadow: 0 12px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --radius-card: 12px;
   color-scheme: dark;
 }
 [data-theme='light'] {
-  --bg: #f4f6f9;
+  --bg: #eceef0;
   --panel: #ffffff;
-  --panel-2: #f7f9fb;
-  --raised: #eef2f6;
-  --border: #dde3ea;
-  --border-strong: #c4cdd8;
-  --text: #17202a;
-  --text-dim: #566476;
-  --text-faint: #8794a4;
-  --accent: #0284c7;
-  --accent-2: #7c3aed;
-  --warn: #d97706;
-  --danger: #e11d48;
-  --ok: #16a34a;
-  --focus: #0284c7;
-  --grid: rgba(86, 100, 118, 0.1);
-  --crosshair: rgba(23, 32, 42, 0.35);
-  --shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+  --panel-2: #f6f7f8;
+  --raised: #eef0f2;
+  --border: #e3e6e9;
+  --border-strong: #cdd2d7;
+  --text: #0c0e10;
+  --text-dim: #5a6169;
+  --text-faint: #8b9299;
+  --accent: #0b9f4c;
+  --accent-ink: #ffffff;
+  --accent-2: #6d4fe0;
+  --warn: #c97a00;
+  --danger: #e2401f;
+  --ok: #0b9f4c;
+  --focus: #0b9f4c;
+  --chart-bg: var(--panel);
+  --grid: rgba(12, 14, 16, 0.05);
+  --crosshair: rgba(12, 14, 16, 0.35);
+  --shadow: 0 12px 36px rgba(12, 14, 16, 0.14), 0 0 0 1px rgba(12, 14, 16, 0.06);
+  --radius-card: 12px;
   color-scheme: light;
 }

@@ -34,22 +34,23 @@ export interface ChartTheme {
   border: string;
   crosshair: string;
   panel: string;
+  raised: string;
 }
 
 export function readTheme(): ChartTheme {
   const s = getComputedStyle(document.documentElement);
   const v = (k: string, d: string) => s.getPropertyValue(k).trim() || d;
-  return { bg: v('--bg', '#0b0f14'), text: v('--text-dim', '#8b9aab'), grid: v('--grid', 'rgba(139,154,171,0.08)'), border: v('--border', '#233140'), crosshair: v('--crosshair', 'rgba(214,222,231,0.35)'), panel: v('--panel', '#111821') };
+  return { bg: v('--chart-bg', '#0d0e10'), text: v('--text-dim', '#8b9aab'), grid: v('--grid', 'rgba(139,154,171,0.08)'), border: v('--border', '#233140'), crosshair: v('--crosshair', 'rgba(214,222,231,0.35)'), panel: v('--panel', '#0d0e10'), raised: v('--raised', '#1e2024') };
 }
 
 export function chartOptions(t: ChartTheme): DeepPartial<ChartOptions> {
   return {
     autoSize: true,
-    layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.text, fontSize: 11, fontFamily: 'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif', attributionLogo: false, panes: { separatorColor: t.border, separatorHoverColor: withAlpha('#38bdf8', 0.3), enableResize: true } },
-    grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
-    crosshair: { mode: CrosshairMode.Normal, vertLine: { color: t.crosshair, labelBackgroundColor: t.border }, horzLine: { color: t.crosshair, labelBackgroundColor: t.border } },
-    rightPriceScale: { borderColor: t.border, scaleMargins: { top: 0.08, bottom: 0.08 } },
-    timeScale: { borderColor: t.border, timeVisible: true, secondsVisible: false, rightOffset: RIGHT_MARGIN, barSpacing: 7, minBarSpacing: 0.5 },
+    layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.text, fontSize: 11, fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif", attributionLogo: false, panes: { separatorColor: t.border, separatorHoverColor: t.grid, enableResize: true } },
+    grid: { vertLines: { visible: false }, horzLines: { color: t.grid } },
+    crosshair: { mode: CrosshairMode.Normal, vertLine: { color: t.crosshair, style: LineStyle.Dashed, labelBackgroundColor: t.raised }, horzLine: { color: t.crosshair, style: LineStyle.Dashed, labelBackgroundColor: t.raised } },
+    rightPriceScale: { borderVisible: false, borderColor: t.border, scaleMargins: { top: 0.08, bottom: 0.08 } },
+    timeScale: { borderVisible: false, borderColor: t.border, timeVisible: true, secondsVisible: false, rightOffset: RIGHT_MARGIN, barSpacing: 7, minBarSpacing: 0.5 },
     localization: { locale: navigator.language },
     kineticScroll: { mouse: false, touch: true },
   };

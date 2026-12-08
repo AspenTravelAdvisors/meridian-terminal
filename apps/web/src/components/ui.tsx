@@ -6,21 +6,21 @@ export function Modal({ open, onOpenChange, title, children, width = 560, footer
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[1px]" />
+        <D.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
         <D.Content
-          className="fixed left-1/2 top-[8vh] z-50 flex max-h-[84vh] w-[calc(100vw-24px)] max-w-(--modal-w) -translate-x-1/2 flex-col rounded-lg border border-border bg-panel text-text shadow-[var(--shadow)] focus:outline-none mobile:inset-0 mobile:top-0 mobile:h-dvh mobile:max-h-none mobile:w-full mobile:max-w-none mobile:translate-x-0 mobile:rounded-none mobile:border-0 mobile:pt-[env(safe-area-inset-top)] mobile:pb-[env(safe-area-inset-bottom)]"
+          className="fixed left-1/2 top-[8vh] z-50 flex max-h-[84vh] w-[calc(100vw-24px)] max-w-(--modal-w) -translate-x-1/2 flex-col rounded-2xl border border-border bg-panel text-text shadow-[var(--shadow)] focus:outline-none mobile:inset-0 mobile:top-0 mobile:h-dvh mobile:max-h-none mobile:w-full mobile:max-w-none mobile:translate-x-0 mobile:rounded-none mobile:border-0 mobile:pt-[env(safe-area-inset-top)] mobile:pb-[env(safe-area-inset-bottom)]"
           style={{ '--modal-w': `${width}px` } as CSSProperties}
           aria-describedby={description ? undefined : undefined}
         >
-          <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-            <D.Title className="text-[13px] font-semibold">{title}</D.Title>
+          <div className="flex items-center justify-between px-5 pt-4 pb-2">
+            <D.Title className="text-[17px] font-bold tracking-tight">{title}</D.Title>
             <D.Close className="icon-btn" aria-label="Close">
               <X className="size-4" />
             </D.Close>
           </div>
           <D.Description className="sr-only">{description ?? (typeof title === 'string' ? title : 'dialog')}</D.Description>
           <div className="min-h-0 flex-1 overflow-auto">{children}</div>
-          {footer && <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-2.5">{footer}</div>}
+          {footer && <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
         </D.Content>
       </D.Portal>
     </D.Root>
@@ -32,7 +32,7 @@ export function Tooltip({ content, children, side = 'bottom' }: { content: React
     <Tip.Root delayDuration={350}>
       <Tip.Trigger asChild>{children}</Tip.Trigger>
       <Tip.Portal>
-        <Tip.Content side={side} sideOffset={6} className="z-[60] max-w-xs rounded-md border border-border bg-raised px-2 py-1 text-[11px] text-text shadow-lg">
+        <Tip.Content side={side} sideOffset={6} className="z-[60] max-w-xs rounded-lg bg-raised px-2.5 py-1.5 text-[11px] font-medium text-text shadow-[var(--shadow)]">
           {content}
         </Tip.Content>
       </Tip.Portal>
@@ -46,7 +46,7 @@ export function Menu({ trigger, children, align = 'start' }: { trigger: ReactNod
     <M.Root>
       <M.Trigger asChild>{trigger}</M.Trigger>
       <M.Portal>
-        <M.Content align={align} sideOffset={4} className="z-[55] max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto rounded-md border border-border bg-panel p-1 text-[12px] text-text shadow-[var(--shadow)] mobile:min-w-56 mobile:text-[14px]">
+        <M.Content align={align} sideOffset={4} className="z-[55] max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto rounded-xl border border-border bg-panel-2 p-1.5 text-[12px] text-text shadow-[var(--shadow)] mobile:min-w-56 mobile:text-[14px]">
           {children}
         </M.Content>
       </M.Portal>
@@ -55,20 +55,20 @@ export function Menu({ trigger, children, align = 'start' }: { trigger: ReactNod
 }
 export function MenuItem({ children, onSelect, active, disabled, hint }: { children: ReactNode; onSelect(): void; active?: boolean; disabled?: boolean; hint?: string }) {
   return (
-    <M.Item disabled={disabled} onSelect={onSelect} className="flex cursor-default select-none items-center justify-between gap-4 rounded px-2 py-1.5 outline-none mobile:py-2.5 data-[disabled]:opacity-40 data-[highlighted]:bg-raised" data-active={active}>
+    <M.Item disabled={disabled} onSelect={onSelect} className="flex cursor-default select-none items-center justify-between gap-4 rounded-lg px-2.5 py-1.5 font-medium outline-none mobile:py-2.5 data-[disabled]:opacity-40 data-[highlighted]:bg-raised" data-active={active}>
       <span className={active ? 'text-accent' : ''}>{children}</span>
       {hint && <span className="kbd">{hint}</span>}
     </M.Item>
   );
 }
 export const MenuSep = () => <M.Separator className="my-1 h-px bg-border" />;
-export const MenuLabel = ({ children }: { children: ReactNode }) => <M.Label className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{children}</M.Label>;
+export const MenuLabel = ({ children }: { children: ReactNode }) => <M.Label className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold text-faint">{children}</M.Label>;
 
 export function Switch({ checked, onChange, label, id, ariaLabel }: { checked: boolean; onChange(v: boolean): void; label?: string; id?: string; ariaLabel?: string }) {
   return (
     <label className="inline-flex cursor-pointer items-center gap-2" htmlFor={id}>
-      <S.Root id={id} checked={checked} onCheckedChange={onChange} className="relative h-4 w-7 rounded-full bg-border-strong transition-colors data-[state=checked]:bg-accent" aria-label={ariaLabel ?? label}>
-        <S.Thumb className="block size-3 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-3.5" />
+      <S.Root id={id} checked={checked} onCheckedChange={onChange} className="relative h-[18px] w-8 shrink-0 rounded-full bg-border-strong transition-colors data-[state=checked]:bg-accent" aria-label={ariaLabel ?? label}>
+        <S.Thumb className="block size-3.5 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-4" />
       </S.Root>
       {label && <span className="text-[12px]">{label}</span>}
     </label>
@@ -78,9 +78,9 @@ export function Switch({ checked, onChange, label, id, ariaLabel }: { checked: b
 export function Tabs({ tabs, value, onChange, children }: { tabs: { id: string; label: ReactNode }[]; value: string; onChange(v: string): void; children: ReactNode }) {
   return (
     <T.Root value={value} onValueChange={onChange} className="flex h-full min-h-0 flex-col">
-      <T.List className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-2">
+      <T.List className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-2 py-1.5">
         {tabs.map((t) => (
-          <T.Trigger key={t.id} value={t.id} className="-mb-px shrink-0 whitespace-nowrap border-b-2 border-transparent px-2.5 py-1.5 text-[12px] mobile:py-2.5 mobile:text-[13px] text-dim hover:text-text data-[state=active]:border-accent data-[state=active]:text-text">
+          <T.Trigger key={t.id} value={t.id} className="shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-semibold mobile:py-2 mobile:text-[13px] text-dim hover:bg-raised hover:text-text data-[state=active]:bg-raised data-[state=active]:text-text">
             {t.label}
           </T.Trigger>
         ))}

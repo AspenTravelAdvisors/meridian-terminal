@@ -23,7 +23,8 @@ const components: Record<string, FunctionComponent<IDockviewPanelProps>> = {
   ...Object.fromEntries(PANEL_DEFS.map((d) => [d.id, wrap(PANELS[d.id])])),
 };
 
-const dockTheme = { ...themeDark, name: 'meridian', className: 'dockview-theme-dark dockview-theme-meridian' };
+// Spaced theme: each group is a rounded card on the canvas, 8px apart (styles.css § dockview).
+const dockTheme = { ...themeDark, name: 'meridian', className: 'dockview-theme-dark dockview-theme-meridian', gap: 8, dndOverlayMounting: 'absolute' as const, dndPanelOverlay: 'group' as const };
 
 function onReady(e: DockviewReadyEvent) {
   setDockApi(e.api);

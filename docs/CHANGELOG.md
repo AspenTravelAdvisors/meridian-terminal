@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+- **New look: a modern, consumer-grade trading desk** in place of the dense desktop-terminal style. True-black canvas
+  (light theme: soft grey) with every dock group drawn as a rounded card 8 px apart; the drawing rail is a card too.
+  Buttons, interval picker, tabs and chips are pills; dialogs and menus are rounder with sentence-case headings; table and
+  section headers drop the uppercase. Price colours are bright green / orange-red (`up`/`down`/`bull`/`bear` in the
+  standard palette); the colorblind palette is unchanged. Charts sit on the card colour (new `--chart-bg` token), hide
+  vertical grid lines and price/time scale borders, and use a dashed crosshair. No third-party logos or trade dress.
+
 ### Added
 - **Seasonal Composite and Decennial Pattern (FSC method)** in the Cycles category, the two other cycle views on
   cycles.org, built from the symbol's own complete past years. *Seasonal* averages each year's path by week of the year

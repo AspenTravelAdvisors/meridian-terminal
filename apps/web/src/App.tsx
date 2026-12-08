@@ -23,7 +23,7 @@ function useThemeApplier() {
     const apply = () => {
       const t = theme === 'system' ? (mq.matches ? 'light' : 'dark') : theme;
       document.documentElement.dataset.theme = t;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#ffffff' : '#0d1117');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#eceef0' : '#000000');
     };
     apply();
     mq.addEventListener('change', apply);

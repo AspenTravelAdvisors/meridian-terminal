@@ -20,7 +20,7 @@
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, system-ui, 'Helvetica Neue', Arial, sans-serif;
 }
 
 html,
@@ -30,8 +30,10 @@ body,
   margin: 0;
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font-sans);
   font-size: 12px;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'tnum' 1, 'cv11' 1;
   overflow: hidden;
 }
 * {
@@ -46,8 +48,14 @@ body,
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
+  background: var(--raised);
   border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -55,25 +63,25 @@ body,
 
 @layer components {
   .btn {
-    @apply inline-flex h-7 shrink-0 items-center whitespace-nowrap gap-1.5 rounded-md border border-border bg-raised px-2.5 text-[12px] text-text transition-colors hover:border-border-strong hover:bg-panel-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-8 shrink-0 items-center whitespace-nowrap gap-1.5 rounded-full border border-transparent bg-raised px-3.5 text-[12px] font-semibold text-text transition-colors hover:bg-border-strong disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply border-transparent bg-accent text-[#04111d] hover:bg-accent/85;
+    @apply bg-accent text-(--accent-ink) hover:bg-accent/85;
   }
   .btn-ghost {
-    @apply inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] text-dim transition-colors hover:bg-raised hover:text-text;
+    @apply inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-raised hover:text-text;
   }
   .btn-ghost[data-active='true'] {
-    @apply bg-raised text-accent;
+    @apply bg-raised text-text;
   }
   .icon-btn {
-    @apply inline-grid size-6 place-items-center rounded text-dim transition-colors hover:bg-raised hover:text-text;
+    @apply inline-grid size-7 place-items-center rounded-full text-dim transition-colors hover:bg-raised hover:text-text;
   }
   .icon-btn[data-active='true'] {
     @apply bg-raised text-accent;
   }
   .input {
-    @apply h-7 rounded-md border border-border bg-panel-2 px-2 text-[12px] text-text placeholder:text-faint focus:border-accent focus:outline-none;
+    @apply h-8 rounded-lg border border-transparent bg-raised px-2.5 text-[12px] text-text placeholder:text-faint hover:border-border-strong focus:border-accent focus:outline-none;
   }
   textarea.input {
     @apply h-auto py-1.5;
@@ -88,61 +96,123 @@ body,
     @apply h-full overflow-auto bg-panel text-[12px];
   }
   .section-title {
-    @apply px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-faint;
+    @apply px-3 pt-3.5 pb-1.5 text-[13px] font-bold tracking-tight text-text;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded px-1.5 py-[1px] text-[10px] font-semibold whitespace-nowrap;
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-[1px] text-[10px] font-semibold whitespace-nowrap;
   }
   .table {
     @apply w-full border-collapse text-[12px];
   }
   .table th {
-    @apply sticky top-0 z-[1] border-b border-border bg-panel px-2 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-faint;
+    @apply sticky top-0 z-[1] border-b border-border bg-panel px-2 py-2 text-left text-[11px] font-medium text-dim;
   }
   .table td {
-    @apply border-b border-border/60 px-2 py-1 tabular-nums;
+    @apply border-b border-border/50 px-2 py-1.5 tabular-nums;
   }
   .table tr:hover td {
-    @apply bg-raised/60;
+    @apply bg-panel-2;
   }
   .kbd {
-    @apply rounded border border-border-strong bg-raised px-1 py-[1px] font-mono text-[10px] text-dim;
+    @apply rounded-md border border-border-strong bg-raised px-1 py-[1px] font-mono text-[10px] text-dim;
   }
   .legend-row button {
     pointer-events: auto;
   }
   /* labelled Hide / Settings / Remove chips on a soloed legend row */
   .solo-btn {
-    @apply inline-flex min-h-6 items-center gap-1 rounded border border-border-strong bg-raised px-1.5 text-[11px] font-medium text-text hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent;
+    @apply inline-flex min-h-6 items-center gap-1 rounded-full border border-border-strong bg-raised px-2 text-[11px] font-medium text-text hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent;
   }
   .solo-btn-danger {
     @apply hover:border-danger hover:text-danger;
   }
+  /* segmented pill group (interval picker etc.) */
+  .seg {
+    @apply inline-flex shrink-0 items-center gap-0.5 rounded-full bg-panel-2 p-0.5;
+  }
+  .seg > .btn-ghost {
+    @apply h-7 px-2.5;
+  }
 }
 
-/* dockview → Meridian tokens */
+/* dockview → Meridian tokens. Groups float as rounded cards on the black canvas, separated by gutters. */
 .dockview-theme-meridian {
   --dv-background-color: var(--bg);
   --dv-paneview-header-border-color: var(--border);
   --dv-tabs-and-actions-container-background-color: var(--panel);
-  --dv-activegroup-visiblepanel-tab-background-color: var(--panel-2);
-  --dv-activegroup-hiddenpanel-tab-background-color: var(--panel);
-  --dv-inactivegroup-visiblepanel-tab-background-color: var(--panel-2);
-  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--panel);
-  --dv-tab-divider-color: var(--border);
+  --dv-activegroup-visiblepanel-tab-background-color: var(--raised);
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-visiblepanel-tab-background-color: transparent;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-tab-divider-color: transparent;
   --dv-activegroup-visiblepanel-tab-color: var(--text);
   --dv-activegroup-hiddenpanel-tab-color: var(--text-dim);
-  --dv-inactivegroup-visiblepanel-tab-color: var(--text-dim);
-  --dv-inactivegroup-hiddenpanel-tab-color: var(--text-faint);
-  --dv-separator-border: var(--border);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--text);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--text-dim);
+  --dv-separator-border: transparent;
   --dv-group-view-background-color: var(--panel);
-  --dv-drag-over-background-color: rgba(56, 189, 248, 0.12);
+  --dv-drag-over-background-color: color-mix(in srgb, var(--accent) 12%, transparent);
   --dv-drag-over-border-color: var(--accent);
   --dv-tabs-container-scrollbar-color: var(--border-strong);
   --dv-icon-hover-background-color: var(--raised);
   --dv-floating-box-shadow: var(--shadow);
-  --dv-tabs-and-actions-container-height: 30px;
-  --dv-tabs-and-actions-container-font-size: 12px;
+  --dv-sash-color: transparent;
+  --dv-active-sash-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  --dv-border-radius: var(--radius-card);
+  --dv-tab-border-radius: 999px;
+  --dv-sash-border-radius: 4px;
+  --dv-dropdown-border-radius: 10px;
+  --dv-spacing-padding: 0px;
+  --dv-tab-margin-block: 6px;
+  --dv-tab-margin-inline: 2px;
+  --dv-tab-margin: var(--dv-tab-margin-block) var(--dv-tab-margin-inline);
+  --dv-tabs-and-actions-container-height: 38px;
+  --dv-tabs-and-actions-container-font-size: 13px;
+  --dv-tab-font-size: 13px;
+  --dv-floating-group-border: 1px solid var(--border);
+  --dv-floating-titlebar-background-color: var(--panel);
+  --dv-floating-titlebar-border-bottom: none;
+  background-color: var(--bg);
+  padding: 0 8px 8px 0;
+}
+.dockview-theme-meridian .dv-groupview {
+  border: 1px solid var(--border);
+  border-radius: var(--dv-border-radius);
+}
+.dockview-theme-meridian .dv-groupview .dv-tabs-and-actions-container {
+  padding: 0 6px;
+  border-top-left-radius: var(--dv-border-radius);
+  border-top-right-radius: var(--dv-border-radius);
+}
+.dockview-theme-meridian .dv-groupview .dv-content-container {
+  border-bottom-left-radius: var(--dv-border-radius);
+  border-bottom-right-radius: var(--dv-border-radius);
+  overflow: hidden;
+}
+.dockview-theme-meridian .dv-tab {
+  border-radius: var(--dv-tab-border-radius);
+  font-weight: 600;
+  padding: 0 12px;
+}
+.dockview-theme-meridian .dv-tabs-container:not(.dv-tabs-container-vertical) .dv-tab {
+  height: calc(var(--dv-tabs-and-actions-container-height) - 2 * var(--dv-tab-margin-block));
+}
+.dockview-theme-meridian .dv-sash {
+  border-radius: var(--dv-sash-border-radius);
+}
+.dockview-theme-meridian .dv-drop-target-anchor {
+  border-radius: var(--dv-border-radius);
+}
+.dockview-theme-meridian .dv-resize-container {
+  border-radius: var(--dv-border-radius) !important;
+}
+.dockview-theme-meridian .dv-tabs-overflow-container,
+.dockview-theme-meridian .dv-tabs-overflow-dropdown-default {
+  border-radius: var(--dv-dropdown-border-radius);
+}
+.dockview-theme-meridian .dv-render-overlay {
+  border-bottom-left-radius: var(--dv-border-radius);
+  border-bottom-right-radius: var(--dv-border-radius);
 }
 
 @keyframes toast-in {

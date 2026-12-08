@@ -37,7 +37,9 @@ Primary user: Brian (single user first, multi-user-ready schema). Not a broker â
 - Drawing tools: trendline, ray, extended line, horizontal line/ray, vertical line, parallel channel, Fibonacci retracement/extension/time zones, rectangle, ellipse, path, text/note, price label, long/short position tool, measure tool. Magnet snap to OHLC. Lock, hide, clone, z-order, and per-symbol persistence.
 - Keyboard shortcuts close to TradingView muscle memory (`Alt+T` trendline, `Alt+H` horizontal line, `Alt+F` Fib, `/` studies, `Ctrl+Z`, arrow keys pan, `+`/`-` zoom, type to search symbols).
 - Bar Replay: pick a start date and step or autoplay at speeds; all studies recompute with no look-ahead (the engine guarantee makes this trivial).
-- Themes: dark (default) and light from design tokens; colorblind-safe signal palette option.
+- Themes: dark (default) and light from design tokens; colorblind-safe signal palette option. Visual style: clean,
+  consumer-grade trading desk (black canvas, rounded card panels with gutters, pill controls, green / orange-red prices),
+  not a dense desktop-terminal look (Brian, 2026-12-08).
 - Snapshot: PNG export of a pane or the full grid with legend.
 
 ---

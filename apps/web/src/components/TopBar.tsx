@@ -80,17 +80,17 @@ export function TopBar() {
   const dark = document.documentElement.dataset.theme !== 'light';
 
   return (
-    <header className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-panel px-2" role="toolbar" aria-label="Chart toolbar">
-      <div className="mr-2 flex items-center gap-1.5 pr-1 font-semibold tracking-tight">
+    <header className="flex h-13 shrink-0 items-center gap-1 overflow-x-auto bg-bg px-3" role="toolbar" aria-label="Chart toolbar">
+      <div className="mr-3 flex items-center gap-2 font-bold tracking-tight">
         <svg viewBox="0 0 64 64" className="size-5" aria-hidden>
           <path d="M8 46 L22 28 L31 36 L42 16 L56 26" fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx="42" cy="16" r="5" fill="var(--warn)" />
         </svg>
-        <span className="hidden text-[13px] md:inline">Meridian</span>
+        <span className="hidden text-[15px] md:inline">Meridian</span>
       </div>
-      <button className="btn min-w-28 justify-between font-semibold" onClick={() => ui.set({ symbolSearch: { open: true, initial: '', target: 'pane' } })} aria-label="Symbol search" title="Symbol search (just start typing)">
+      <button className="btn h-9 w-44 justify-between bg-panel-2 text-[13px] font-bold hover:bg-raised lg:w-60" onClick={() => ui.set({ symbolSearch: { open: true, initial: '', target: 'pane' } })} aria-label="Symbol search" title="Symbol search (just start typing)">
         <span className="flex items-center gap-1.5">
-          <Search className="size-3.5 text-dim" />
+          <Search className="size-4 text-dim" />
           <span className="max-w-56 truncate">{pane.symbol}</span>
         </span>
       </button>
@@ -99,12 +99,14 @@ export function TopBar() {
           <Plus className="size-4" />
         </button>
       </Tooltip>
-      <div className="mx-1 h-5 w-px bg-border" />
-      {QUICK.map((iv) => (
-        <button key={iv} className="btn-ghost h-7 px-1.5 font-medium" data-active={pane.interval === iv} onClick={() => ws.setInterval(pane.id, iv)} aria-pressed={pane.interval === iv}>
-          {label(iv)}
-        </button>
-      ))}
+      <div className="mx-1.5 h-5 w-px shrink-0 bg-raised" />
+      <div className="seg" role="group" aria-label="Interval">
+        {QUICK.map((iv) => (
+          <button key={iv} className="btn-ghost" data-active={pane.interval === iv} onClick={() => ws.setInterval(pane.id, iv)} aria-pressed={pane.interval === iv}>
+            {label(iv)}
+          </button>
+        ))}
+      </div>
       <Menu trigger={<button className="icon-btn" aria-label="More intervals"><ChevronDown className="size-3.5" /></button>}>
         {INTERVALS.map((iv) => (
           <MenuItem key={iv} active={pane.interval === iv} onSelect={() => ws.setInterval(pane.id, iv)}>
@@ -112,7 +114,7 @@ export function TopBar() {
           </MenuItem>
         ))}
       </Menu>
-      <div className="mx-1 h-5 w-px bg-border" />
+      <div className="mx-1.5 h-5 w-px shrink-0 bg-raised" />
       <Menu
         trigger={
           <button className="btn-ghost" aria-label="Chart type">
@@ -174,7 +176,7 @@ export function TopBar() {
           <span className="hidden lg:inline">Replay</span>
         </button>
       </Tooltip>
-      <div className="mx-1 h-5 w-px bg-border" />
+      <div className="mx-1.5 h-5 w-px shrink-0 bg-raised" />
       <Menu trigger={<button className="btn-ghost" aria-label="Layout"><LayoutGrid className="size-4" /></button>}>
         <MenuLabel>Chart grid</MenuLabel>
         {GRID_LAYOUTS.map((g) => (
