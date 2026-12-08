@@ -1,10 +1,19 @@
 import { Fragment, type ReactNode } from 'react';
+import { slugify } from './guideDocs';
 import { unwrap } from './unwrap';
 
+/** Options for docs shown in the Guide panel. Without them, headings get no ids and relative links render as plain text. */
+export interface DocLinks {
+  /** Give every heading the id `${idPrefix}${slug}`, so links can jump to it. */
+  idPrefix?: string;
+  /** A click handler for a relative link such as `STRATEGY.md#the-idea`, or undefined to render it as plain text. */
+  onDocLink?: (href: string) => (() => void) | undefined;
+}
+
 /** Minimal, safe Markdown renderer for analyst briefings (no HTML passthrough). */
-function inline(text: string, key: string): ReactNode[] {
+function inline(text: string, key: string, links?: DocLinks): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|(?<![\w])_[^_\s][^_]*_(?![\w])|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+  const re = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|(?<![\w])_[^_\s][^_]*_(?![\w])|\[[^\]]+\]\((?:https?:\/\/[^)\s]+|[A-Za-z0-9_-]+\.md(?:#[a-z0-9-]+)?)\))/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let k = 0;
@@ -16,7 +25,11 @@ function inline(text: string, key: string): ReactNode[] {
     else if (t.startsWith('`')) out.push(<code key={id} className="rounded bg-raised px-1 text-[0.9em]">{t.slice(1, -1)}</code>);
     else if (t.startsWith('[')) {
       const mm = /^\[([^\]]+)\]\((.+)\)$/.exec(t)!;
-      out.push(<a key={id} href={mm[2]} target="_blank" rel="noreferrer noopener" className="text-accent underline">{mm[1]}</a>);
+      const external = /^https?:/.test(mm[2]);
+      const go = external ? undefined : links?.onDocLink?.(mm[2]);
+      if (external) out.push(<a key={id} href={mm[2]} target="_blank" rel="noreferrer noopener" className="text-accent underline">{mm[1]}</a>);
+      else if (go) out.push(<button key={id} type="button" onClick={go} className="text-accent underline">{mm[1]}</button>);
+      else out.push(mm[1]);
     } else out.push(<em key={id}>{t.slice(1, -1)}</em>);
     last = m.index + t.length;
   }
@@ -27,7 +40,7 @@ function inline(text: string, key: string): ReactNode[] {
 const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 
 /** Block-level Markdown: headings, lists, quotes, rules, pipe tables and fenced code. No raw HTML is ever rendered. */
-export function Markdown({ text }: { text: string }) {
+export function Markdown({ text, links }: { text: string; links?: DocLinks }) {
   const lines = unwrap(text);
   const blocks: ReactNode[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
@@ -35,7 +48,7 @@ export function Markdown({ text }: { text: string }) {
   let code: string[] | null = null;
   const flush = (k: number) => {
     if (list) {
-      const items = list.items.map((it, j) => <li key={j}>{inline(it, `${k}-${j}`)}</li>);
+      const items = list.items.map((it, j) => <li key={j}>{inline(it, `${k}-${j}`, links)}</li>);
       blocks.push(list.ordered ? <ol key={`l${k}`} className="my-1 ml-5 list-decimal">{items}</ol> : <ul key={`l${k}`} className="my-1 ml-5 list-disc">{items}</ul>);
       list = null;
     }
@@ -45,11 +58,11 @@ export function Markdown({ text }: { text: string }) {
         <div key={`t${k}`} className="my-2 overflow-x-auto">
           <table className="table">
             <thead>
-              <tr>{head.map((c, j) => <th key={j}>{inline(c, `${k}-h${j}`)}</th>)}</tr>
+              <tr>{head.map((c, j) => <th key={j}>{inline(c, `${k}-h${j}`, links)}</th>)}</tr>
             </thead>
             <tbody>
               {body.map((r, i) => (
-                <tr key={i}>{r.map((c, j) => <td key={j} className="align-top">{inline(c, `${k}-${i}-${j}`)}</td>)}</tr>
+                <tr key={i}>{r.map((c, j) => <td key={j} className="align-top">{inline(c, `${k}-${i}-${j}`, links)}</td>)}</tr>
               ))}
             </tbody>
           </table>
@@ -91,10 +104,10 @@ export function Markdown({ text }: { text: string }) {
       return;
     }
     flush(k);
-    if (h) blocks.push(<div key={k} className={`mt-3 font-semibold ${h[1].length <= 2 ? 'text-[15px]' : 'text-[13px]'}`}>{inline(h[2], `${k}`)}</div>);
-    else if (ln.startsWith('>')) blocks.push(<blockquote key={k} className="my-1 border-l-2 border-warn pl-2 text-dim">{inline(ln.replace(/^>\s?/, ''), `${k}`)}</blockquote>);
+    if (h) blocks.push(<div key={k} id={links?.idPrefix ? `${links.idPrefix}${slugify(h[2])}` : undefined} className={`mt-3 scroll-mt-2 font-semibold ${h[1].length <= 2 ? 'text-[15px]' : 'text-[13px]'}`}>{inline(h[2], `${k}`, links)}</div>);
+    else if (ln.startsWith('>')) blocks.push(<blockquote key={k} className="my-1 border-l-2 border-warn pl-2 text-dim">{inline(ln.replace(/^>\s?/, ''), `${k}`, links)}</blockquote>);
     else if (/^---+$/.test(ln.trim())) blocks.push(<hr key={k} className="my-2 border-border" />);
-    else if (ln.trim()) blocks.push(<p key={k} className="my-1 leading-relaxed">{inline(ln, `${k}`)}</p>);
+    else if (ln.trim()) blocks.push(<p key={k} className="my-1 leading-relaxed">{inline(ln, `${k}`, links)}</p>);
   });
   if (code) blocks.push(<pre key="c-end" className="my-2 overflow-x-auto rounded bg-raised p-2 font-mono text-[11px] leading-5">{(code as string[]).join('\n')}</pre>);
   flush(lines.length);
