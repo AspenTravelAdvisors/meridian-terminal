@@ -502,8 +502,12 @@ export interface PivotPath {
   /** line width (default 1.5) and label font size (default 11) from the Style tab */
   width?: number;
   font?: number;
+  /** a label drawn at twice the font size (the Style tab's "Wave 5 at 2× size") */
+  bigLabel?: string;
   src?: string;
 }
+/** Font size in px of a pivot's label: the path's font, doubled for its big label. */
+export const pivotFont = (p: Pick<PivotPath, 'font' | 'bigLabel'>, label: string): number => (p.font ?? PIVOT_FONT) * (p.bigLabel !== undefined && label === p.bigLabel ? 2 : 1);
 /** One drawn leg of a pivot path in screen space; `key` names it by its bar-and-price ends (lower bar first). */
 export interface PathLeg {
   x1: number;
@@ -843,8 +847,8 @@ export class LevelsPrimitive extends BasePrimitive {
     ctx.lineDashOffset = 0;
     // pivot dots and labels, laid out together so one sequence's labels never overprint another's
     ctx.textAlign = 'center';
-    for (const { p, pt, x, y, ty, plus } of this.pivotLabels()) {
-      ctx.font = `700 ${p.font ?? PIVOT_FONT}px ui-sans-serif, system-ui, sans-serif`;
+    for (const { p, pt, x, y, ty, plus, fs } of this.pivotLabels()) {
+      ctx.font = `700 ${fs}px ui-sans-serif, system-ui, sans-serif`;
       if (plus) {
         // "+" where the wave was first recognised before it shifted right
         ctx.fillStyle = p.color;
@@ -900,15 +904,16 @@ export class LevelsPrimitive extends BasePrimitive {
   }
 
   /** baseline of a pivot label: past the bar's stacked counts/markers (12px rows), with a gap even when there are none */
-  private pivotLabelY(i: number, y: number, peak: boolean): number {
+  private pivotLabelY(i: number, y: number, peak: boolean, fs = PIVOT_FONT): number {
     const n = this.clearance(i, peak ? 'above' : 'below');
-    return peak ? y - Math.max(14, 12 * n + 12) : y + Math.max(22, 12 * n + 16);
+    // a label under a trough hangs from its baseline's top: a taller font moves the baseline down by the extra height
+    return peak ? y - Math.max(14, 12 * n + 12) : y + Math.max(22, 12 * n + 16) + Math.max(0, fs - PIVOT_FONT);
   }
 
   /** every on-screen pivot (and "+" first-recognition mark) with its label baseline after overlap avoidance */
   private pivotLabels() {
     const vr = this.visible();
-    const out: { p: PivotPath; pt: PivotPath['points'][number]; x: number; y: number; ty: number; plus: boolean; dir: -1 | 1; text: string }[] = [];
+    const out: { p: PivotPath; pt: PivotPath['points'][number]; x: number; y: number; ty: number; plus: boolean; dir: -1 | 1; text: string; fs: number }[] = [];
     for (const p of this.paths)
       p.points.forEach((pt, k) => {
         // off-screen pivots still anchor their path's line but need no label (completed sequences pile up on long histories)
@@ -918,16 +923,17 @@ export class LevelsPrimitive extends BasePrimitive {
         if (x === null || y === null) return;
         const peak = isPeak(p.points, k);
         const dir = peak ? -1 : 1;
-        out.push({ p, pt, x, y, ty: this.pivotLabelY(pt.i, y, peak), plus: false, dir, text: pt.label && pt.label !== '◦' ? pt.label : '' });
+        const fs = pivotFont(p, pt.label);
+        out.push({ p, pt, x, y, ty: this.pivotLabelY(pt.i, y, peak, fs), plus: false, dir, text: pt.label && pt.label !== '◦' ? pt.label : '', fs });
         if (pt.first) {
           const fx = this.x(pt.first.i);
           const fy = this.y(pt.first.price);
-          if (fx !== null && fy !== null) out.push({ p, pt, x: fx, y: fy, ty: this.pivotLabelY(pt.first.i, fy, peak), plus: true, dir, text: '+' });
+          if (fx !== null && fy !== null) out.push({ p, pt, x: fx, y: fy, ty: this.pivotLabelY(pt.first.i, fy, peak), plus: true, dir, text: '+', fs: p.font ?? PIVOT_FONT });
         }
       });
     // labelled pivots claim their place first; "+" marks and unlabelled dots give way
     const order = out.map((_, j) => j).filter((j) => out[j].text).sort((a, b) => Number(out[a].plus) - Number(out[b].plus) || a - b);
-    const ys = layoutPivotLabels(order.map((j) => ({ x: out[j].x, y: out[j].ty, text: out[j].text, dir: out[j].dir, fs: out[j].p.font })));
+    const ys = layoutPivotLabels(order.map((j) => ({ x: out[j].x, y: out[j].ty, text: out[j].text, dir: out[j].dir, fs: out[j].fs })));
     order.forEach((j, r) => (out[j].ty = ys[r]));
     return out;
   }
@@ -937,13 +943,13 @@ export class LevelsPrimitive extends BasePrimitive {
     if (!vr) return null;
     let best: Scored | null = null;
     const near = 5;
-    for (const { p, pt, x: px, y: py, ty, plus } of this.pivotLabels()) {
+    for (const { p, pt, x: px, y: py, ty, plus, fs } of this.pivotLabels()) {
       if (plus) continue;
       // the label sits clear of the bar's count stack (and of other pivots' labels), so measure to the nearer of the
-      // pivot and its label as laid out
-      const d = Math.min(Math.hypot(x - px, y - py), Math.hypot(x - px, y - (ty - 4)));
-      // the wave label sits beside the pivot, so accept a generous radius
-      if (d <= 10) best = better(best, { hit: { kind: 'pivot', src: p.src, i: pt.i, text: pt.label, value: pt.price, color: p.color, provisional: !pt.locked }, prio: 3, dist: d });
+      // pivot and its label's middle as laid out
+      const d = Math.min(Math.hypot(x - px, y - py), Math.hypot(x - px, y - (ty - 0.4 * fs)));
+      // the wave label sits beside the pivot, so accept a generous radius (wider for a 2× label)
+      if (d <= Math.max(10, fs)) best = better(best, { hit: { kind: 'pivot', src: p.src, i: pt.i, text: pt.label, value: pt.price, color: p.color, provisional: !pt.locked }, prio: 3, dist: d });
     }
     for (const r of this.runs) {
       if (r.i2 < vr.from || r.i1 > vr.to) continue;

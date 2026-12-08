@@ -257,6 +257,8 @@ export interface StyleGroupSpec {
   title: string;
   /** decides the controls: text → colour + font size; line → colour + width + line style; path → both */
   kind: 'text' | 'line' | 'path' | 'time';
+  /** a label of this group the Style tab can offer to draw at twice its font size (D-Wave's wave 5), with the switch's title */
+  bigLabel?: { text: string; title: string };
 }
 
 export interface InspectRow {

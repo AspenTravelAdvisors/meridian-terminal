@@ -146,7 +146,8 @@ Click the gear next to a study's name in the chart legend (or **Settings** on a 
   section has **Show**, **Colour** (swatch, hex and opacity %), and where they apply **Font size**, **Line width**,
   **Line style** and **Plot type**. DeMark-style studies name their sections: Sequential and Combo have *Buy / Sell
   setup* and *Buy / Sell countdown*, where one setting covers the 1–8 counts and the 9 or 13. D-Wave has *Up wave*, *Down
-  wave* and *Fibonacci guides*. Other studies get a section per plotted line, histogram, cloud or level, and their labels
+  wave* and *Fibonacci guides*; each wave section has a **Wave 5 at 2× size** switch that draws that sequence's 5 label
+  twice as large as its other wave labels. Other studies get a section per plotted line, histogram, cloud or level, and their labels
   and lines are grouped by colour (for example *Labels · bullish*). **Reset style** goes back to the theme palette.
 - **Visibility:** show the study only on certain timeframe buckets (minutes, hours, days, weeks, months).
 - **Save as default** applies these inputs and this style to every new instance; **Defaults** resets the inputs.

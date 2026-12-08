@@ -323,8 +323,8 @@ export const dwave: StudyDef<DWaveCfg, DWaveState> = {
   ],
   outputs: () => [{ kind: 'data', id: 'wave', title: 'Wave phase (+up / −down)' }],
   styleGroups: [
-    { id: 'up-wave', title: 'Up wave', kind: 'path' },
-    { id: 'down-wave', title: 'Down wave', kind: 'path' },
+    { id: 'up-wave', title: 'Up wave', kind: 'path', bigLabel: { text: '5', title: 'Wave 5 at 2× size' } },
+    { id: 'down-wave', title: 'Down wave', kind: 'path', bigLabel: { text: '5', title: 'Wave 5 at 2× size' } },
     { id: 'fib', title: 'Fibonacci guides', kind: 'line' },
   ],
   signals: [

@@ -23,7 +23,7 @@ import {
 import type { ChartType, ScaleMode, StudyInstanceCfg } from '../state/types';
 import type { ChartHit, CloudData, FanShape, GeoSegment, GhostCandle, HeatStripPrimitive, LabelColumn, LevelRun, LevelsPrimitive, MarkerItem, PivotPath, TextMarkersPrimitive } from './primitives';
 import { dropFailedRuns } from './labels';
-import { TEXT_FONT, groupKey, shown, tint } from './styleElements';
+import { TEXT_FONT, groupKey, shown, styleGroupsOf, tint } from './styleElements';
 import type { TimeMap } from './timeMap';
 import { RIGHT_MARGIN } from './viewport';
 
@@ -412,7 +412,8 @@ export class StudyRenderer {
         let b = a + 1;
         while (b < piv.length && pcOf(piv[b]) === pc && groupKey('path', piv[b].group, pcOf(piv[b])) === k) b++;
         const ps = c.style[k];
-        if (shown(ps)) paths.push({ points: piv.slice(a, b), color: fade(tint(ps?.color ?? col(pc), ps?.opacity)), width: ps?.width, font: ps?.font, src: c.uid });
+        const big = ps?.bigLabel ? styleGroupsOf(def, c.cfg).find((sg) => `g:${sg.id}` === k)?.bigLabel?.text : undefined;
+        if (shown(ps)) paths.push({ points: piv.slice(a, b), color: fade(tint(ps?.color ?? col(pc), ps?.opacity)), width: ps?.width, font: ps?.font, bigLabel: big, src: c.uid });
         a = b;
       }
       for (const t of g.timeMarks ?? []) {

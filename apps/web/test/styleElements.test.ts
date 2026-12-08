@@ -25,6 +25,14 @@ describe('styleElements (Style tab sections)', () => {
     ]);
   });
 
+  it('offers D-Wave’s wave sections a 2× wave 5 switch, and nothing else one', () => {
+    const dw = getStudy('td-dwave')!;
+    const els = styleElements(dw, defaultsOf(dw));
+    expect(els.find((e) => e.key === 'g:up-wave')?.bigLabel).toEqual({ text: '5', title: 'Wave 5 at 2× size' });
+    expect(els.find((e) => e.key === 'g:down-wave')?.bigLabel?.text).toBe('5');
+    expect(els.find((e) => e.key === 'g:fib')?.bigLabel).toBeUndefined();
+  });
+
   it('styles every plotted output of a standard study (Ichimoku lines and cloud)', () => {
     const els = keys(ichimoku as AnyStudyDef);
     expect(els.map(([, k]) => k)).toContain('cloud');

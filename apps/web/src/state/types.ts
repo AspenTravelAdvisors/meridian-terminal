@@ -29,6 +29,8 @@ export interface OutputStyle {
   dash?: 'solid' | 'dashed' | 'dotted';
   /** px size of the element's smallest labels; larger labels (9s, 13s) scale with it */
   font?: number;
+  /** draw the element's big label (StyleGroupSpec.bigLabel, e.g. D-Wave's 5) at twice the font size */
+  bigLabel?: boolean;
   /** how a line output is plotted */
   plot?: 'line' | 'step' | 'dots';
 }

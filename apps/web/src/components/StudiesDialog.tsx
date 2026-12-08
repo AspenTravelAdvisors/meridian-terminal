@@ -425,6 +425,12 @@ function StyleSection({ el, s, pal, set }: { el: StyleElement; s: OutputStyle; p
             </select>
           </>
         )}
+        {el.bigLabel && (
+          <>
+            <label className="label" htmlFor={`${id}-big`}>{el.bigLabel.title}</label>
+            <Switch id={`${id}-big`} checked={!!s.bigLabel} onChange={(v) => set({ bigLabel: v })} ariaLabel={`${el.title}: ${el.bigLabel.title}`} />
+          </>
+        )}
         {k === 'line' && (
           <>
             <label className="label" htmlFor={`${id}-plot`}>Plot type</label>

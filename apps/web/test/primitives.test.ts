@@ -1,6 +1,6 @@
 import { getStudy, resolveConfig } from '@meridian/engine';
 import { describe, expect, it } from 'vitest';
-import { layoutPivotLabels, logicalX, pathLegs } from '../src/chart/primitives';
+import { layoutPivotLabels, logicalX, pathLegs, pivotFont } from '../src/chart/primitives';
 import { DEMARK_STACK } from '../src/state/stack';
 
 // Lightweight Charts 5.2's time scale: integer logicals map to bar centres, anything else to 0
@@ -83,5 +83,14 @@ describe('pathLegs (D-Wave legs shared by up and down sequences)', () => {
   it('breaks the path where a new sequence starts at 0 and skips off-screen pivots', () => {
     const legs = pathLegs({ color: 'red', points: [pt(1, 10, '0'), pt(2, 20, '1'), pt(3, 15, '0'), pt(4, 30, '1')] }, (i) => (i === 2 ? null : i), xy.y);
     expect(legs.map((l) => l.key)).toEqual(['3|15|4|30']);
+  });
+});
+
+describe('pivotFont', () => {
+  it('doubles only the big label, from the path font or the 11px default', () => {
+    expect(pivotFont({}, '5')).toBe(11);
+    expect(pivotFont({ bigLabel: '5' }, '5')).toBe(22);
+    expect(pivotFont({ bigLabel: '5' }, '3')).toBe(11);
+    expect(pivotFont({ bigLabel: '5', font: 14 }, '5')).toBe(28);
   });
 });

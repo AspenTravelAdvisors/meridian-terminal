@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- **Large D-Wave 5s.** D-Wave's *Up wave* and *Down wave* Style sections have a **Wave 5 at 2× size** switch (off by
+  default) that draws the 5 label at twice the section's font size, so completed fifth waves stand out. Labels that would
+  collide still move apart, and a big 5 under a trough drops lower to clear its pivot. Studies opt in with
+  `StyleGroupSpec.bigLabel`.
 - **Strategy notes in the Guide.** The Guide panel (phone: More → Guide) now includes `docs/STRATEGY.md` after the
   walkthrough: how the DeMark-style studies are layered, the checklist and the default stack. It has its own group in
   *Go to…* and is covered by search. References between the walkthrough and the strategy notes are links that jump within

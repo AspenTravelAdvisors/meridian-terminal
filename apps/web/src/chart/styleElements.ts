@@ -26,6 +26,8 @@ export interface StyleElement {
   /** default opacity 0–100 */
   opacity?: number;
   hiddenByDefault?: boolean;
+  /** a label the element can draw at 2× size (StyleGroupSpec.bigLabel), switched by OutputStyle.bigLabel */
+  bigLabel?: { text: string; title: string };
 }
 
 /** Base font of a size-1 label (TextMarkersPrimitive) and of a wave label (LevelsPrimitive). */
@@ -93,7 +95,7 @@ export function styleElements(def: AnyStudyDef, cfg: Record<string, unknown>, re
   // named groups first: they are what a DeMark-style study is read by (setups, countdowns, waves)
   for (const sg of styleGroupsOf(def, cfg)) {
     const k = sg.kind as GeoKind;
-    push({ key: `g:${sg.id}`, title: sg.title, kind: KIND_OF[k], color: groupColor.get(sg.id) ?? 'accent', ...geoDefaults(k, `g:${sg.id}`) });
+    push({ key: `g:${sg.id}`, title: sg.title, kind: KIND_OF[k], color: groupColor.get(sg.id) ?? 'accent', ...geoDefaults(k, `g:${sg.id}`), ...(sg.bigLabel ? { bigLabel: sg.bigLabel } : {}) });
   }
   for (const o of outputs) {
     if (o.kind === 'line')
