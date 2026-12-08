@@ -527,15 +527,15 @@ sell 9 on that symbol deserves little weight.
 timeframe on one calendar, so you can see at a glance when they line up:
 - One row each for **M / W / D** (turn on **4H** for a fourth). Each running countdown is a bar from the earliest date it
   can reach 13 (the bright left edge) to the date it lands on at its pace so far. Solid bars are Sequential, hatched bars
-  Combo, diamonds setup 9s. Green is buy, red is sell. The cyan **NOW** line is today.
-- Where bars from two or more timeframes overlap on the same side, a shaded **beam** runs down the rows and the **ALN** lane
+  Combo, diamonds setup 9s. Green is buy, orange is sell. A **Today** line marks the current date.
+- Where bars from two or more timeframes overlap on the same side, a shaded **beam** runs down the rows and the **Align** lane
   at the bottom shows a bar labelled with the timeframes (`W+D`). Sequential and Combo on the same timeframe don't count:
   that's what Count Consensus is for.
-- The **DUE** rail under the months flags the date each window opens (the earliest bar a 9 or 13 can print), in the
+- The **Due** rail under the months flags the date each window opens (the earliest bar a 9 or 13 can print), in the
   side's colour, with a dotted line down to the bar it marks. Windows of one side that open on the same day share a flag.
 - The timeline scrolls sideways past the chosen range to the furthest window: swipe on a trackpad, shift-scroll, drag
   with the mouse, or tab to it and use the arrow keys. The button at the top right names the next trigger date off
-  screen and jumps to it; **‹ now** jumps back to today.
+  screen and jumps to it; **‹ Today** jumps back to today.
 - Hover or tab to any bar or flag for its count and dates in the readout line under the timeline. The **Alignments** list gives
   every overlap still ahead, with the counts behind it. **Trigger dates** lists every window still ahead by the date it
   opens, how many days away it is and where it is expected to land; click one to scroll the timeline to it. Click a bar, a row label or an alignment to open that timeframe's
