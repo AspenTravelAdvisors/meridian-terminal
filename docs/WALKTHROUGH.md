@@ -25,7 +25,8 @@ A few honesty notes before you start:
    `EURUSD=X`, `ES=F`. To practise on data that never changes, use `SIM:DEMO`.
 2. **Pick a timeframe** from the toolbar (`1m` … `M`; the arrow menu has `30m` and `3M`).
 3. **Read the default studies.** New charts open with the **DeMark-style stack**: Sequential (with TDST and risk levels),
-   Combo, TD Lines, DeMarker I and REI. `docs/STRATEGY.md` explains how the studies work together. The small numbers above and
+   Combo, TD Lines, DeMarker I and REI. [STRATEGY.md](STRATEGY.md) (also at the end of the in-app Guide) explains how the studies
+   work together. The small numbers above and
    below the bars are setup counts (1–9). The boxed **13** is a completed countdown. To put the stack on an existing chart, use
    **Studies → Templates → DeMark-style stack**.
 4. **Check the DeMark Status panel** (right side; on phones, the **DeMark** tab). It summarises the live count on the daily,
@@ -150,7 +151,7 @@ Click the gear next to a study's name in the chart legend (or **Settings** on a 
 - **Visibility:** show the study only on certain timeframe buckets (minutes, hours, days, weeks, months).
 - **Save as default** applies these inputs and this style to every new instance; **Defaults** resets the inputs.
 
-The **DeMark-style stack** template is built in (see `docs/STRATEGY.md`).
+The **DeMark-style stack** template is built in (see [STRATEGY.md § The default layout](STRATEGY.md#the-default-layout)).
 
 Template workflow: set up a chart the way you like, then **Studies → Templates → Save active chart's studies as template**.
 Apply it to any chart in one click.
@@ -324,7 +325,8 @@ following 21 bars, scaled to today's volatility. Nobody can predict 21 individua
   drawn at the last lean signal*, and the matching thresholds. Style → "(as forecast)" overlays where each past forecast
   put price, to see the track record on the chart.
 
-Together they give the "where and when" for the checklist in `STRATEGY.md`: a buy 13 due inside the window while price sits in
+Together they give the "where and when" for the [checklist in STRATEGY.md](STRATEGY.md#the-checklist-in-meridian):
+a buy 13 due inside the window while price sits in
 the buy zone, on more than one timeframe, is the confluence worth waiting for. The trigger and risk rules still apply.
 
 **Exhaustion Confluence** answers "how stretched is this move?" with one 0–100 score per side. Green bars above zero are the
@@ -345,7 +347,7 @@ The score is a weighted average of seven parts, each worth 0 to 1 (weights are e
 
 With the higher timeframe off the weights add up to 7.5, so a fresh Sequential 13 alone scores about 27. Reaching 60 takes
 several parts at once. Hover a bar (or use the Rule Inspector) to see which parts contributed. The score is context, not an
-entry: wait for the trigger and use the risk level, as in `STRATEGY.md`.
+entry: wait for the trigger and use the risk level, as in [STRATEGY.md](STRATEGY.md#the-checklist-in-meridian).
 
 **Count Consensus** answers "does this 13 depend on which rules I use?" It runs four variants side by side: Sequential
 standard (blue), Sequential aggressive (purple), Combo strict (orange) and Combo v2 (teal). Each line steps through its

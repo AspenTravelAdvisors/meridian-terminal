@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- **Strategy notes in the Guide.** The Guide panel (phone: More → Guide) now includes `docs/STRATEGY.md` after the
+  walkthrough: how the DeMark-style studies are layered, the checklist and the default stack. It has its own group in
+  *Go to…* and is covered by search. References between the walkthrough and the strategy notes are links that jump within
+  the panel (and work as relative links on GitHub).
 - **Large 9s and 13s** (Settings → *Setup 9s and countdown 13s*): an option to draw DeMark-style setup 9s and countdown 13s
   in large bold digits with arrows on perfected setups, so they stand out like they do on the reference charts. Engine
   markers carry a `signal` role (`setup`, `countdown`, `perfection`) that the chart uses to pick them out.

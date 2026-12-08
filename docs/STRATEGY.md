@@ -1,4 +1,4 @@
-# STRATEGY.md — How Meridian layers the DeMark-style studies
+# Strategy — how Meridian layers the DeMark-style studies
 
 Brian's working method for the DeMark-style toolkit, written down 2026-10-28 so the product's defaults follow it. The rule details
 live in `INDICATORS.md`; this file says **which studies to combine and in what order**. All wording is ours; nothing is quoted
@@ -39,7 +39,7 @@ single study is a trade on its own. The edge comes from **stacking** studies so 
 
 The **Exhaustion Confluence** study scores steps 1–3 automatically (Sequential/Combo state, DeMarker duration, REI, TDST proximity
 and higher-timeframe alignment). It is not in the default stack, because it adds a pane. Add it from Studies → Meridian. How to
-read it, and its companion **Count Consensus**, is in `WALKTHROUGH.md` § Meridian composites.
+read it, and its companion **Count Consensus**, is in [WALKTHROUGH.md § Meridian composites](WALKTHROUGH.md#meridian-composites).
 
 ## The default layout
 New charts open with this stack (`apps/web/src/state/stack.ts`). Any chart can switch to it with **Studies → Templates →
@@ -53,7 +53,7 @@ DeMark-style stack → Apply**. Inputs that differ from the study defaults:
 
 The stack also adds **Exhaustion Zone** (where the levels above cluster), **Exhaustion Window** (when the counts can
 complete) and **Forward Cone** (the range of outcomes that followed past bars in the same state, over the next 21 bars) with
-their default inputs. All three draw on the price pane; `WALKTHROUGH.md` § Meridian composites explains them.
+their default inputs. All three draw on the price pane; [WALKTHROUGH.md § Meridian composites](WALKTHROUGH.md#meridian-composites) explains them.
 
 The study defaults in `INDICATORS.md` are unchanged. For example, DeMarker's default duration limit is still 13. The stack only
 sets inputs on its own instances.
