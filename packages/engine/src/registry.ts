@@ -2,6 +2,7 @@ import type { AnyStudyDef, Category } from './core/types';
 import { confluence, consensus } from './studies/composite';
 import { forwardCone } from './studies/cone';
 import { cycles } from './studies/cycles';
+import { decennial, seasonal } from './studies/seasonal';
 import { exhaustionWindow, exhaustionZone } from './studies/exhaustion';
 import { combo } from './studies/demark/combo';
 import { dwave } from './studies/demark/dwave';
@@ -51,6 +52,8 @@ export const STUDIES: AnyStudyDef[] = [
   newsEvents,
   // Cycles (Foundation for the Study of Cycles method)
   cycles,
+  seasonal,
+  decennial,
   // Ichimoku
   ichimoku,
   // Standard library

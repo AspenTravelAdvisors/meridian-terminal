@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type AnyStudyDef, STUDIES, combo, cycles, defaultsOf, demarker2, differential, dwave, openPatterns, pressure, propulsion, rei, sequential, tdMa1, tdMa2 } from '../src';
+import { type AnyStudyDef, STUDIES, combo, cycles, seasonal, defaultsOf, demarker2, differential, dwave, openPatterns, pressure, propulsion, rei, sequential, tdMa1, tdMa2 } from '../src';
 
 /**
  * Pins every ⚠ VERIFY default from docs/INDICATORS.md (CLAUDE.md rule 1). Changing one of these values is a
@@ -70,6 +70,10 @@ describe('⚠ VERIFY defaults are pinned', () => {
 
   it('Dominant Cycles: HP cutoff twice the longest cycle, phase from the last 2 cycles, Bartels genuine ≥ 49%', () => {
     expect(defaultsOf(cycles)).toMatchObject({ trendCutoff: 0, phaseCycles: 2, minGenuine: 49 });
+  });
+
+  it('Seasonal Composite: each year’s drift removed before averaging', () => {
+    expect(defaultsOf(seasonal).detrend).toBe(true);
   });
 
   it('every study that declares VERIFY keys exposes them as config inputs', () => {
