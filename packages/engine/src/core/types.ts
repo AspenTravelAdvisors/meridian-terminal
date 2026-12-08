@@ -20,6 +20,7 @@ export type Category =
   | 'Volume'
   | 'Ichimoku'
   | 'Meridian'
+  | 'Cycles'
   | 'Custom';
 
 /** Semantic colour roles resolved by the theme (and the colorblind-safe palette). */

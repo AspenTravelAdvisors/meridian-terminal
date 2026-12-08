@@ -35,4 +35,5 @@ export * from './signals/scan';
 export * from './signals/alerts';
 export * from './script/dsl';
 export { exhaustionZone, exhaustionWindow, bestBand, countdownEta } from './studies/exhaustion';
+export { cycles, cyclesSchema, type CyclesCfg, type CycleFit, type CycleScan, scanCycles, hpTrend, hpLambda, bartelsScore } from './studies/cycles';
 export { forwardCone, coneSchema, type ConeCfg, histQuantiles, conePhase, coneKeys, CONE_BINS, CONE_BIN_WIDTH } from './studies/cone';

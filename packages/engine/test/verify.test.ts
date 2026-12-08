@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type AnyStudyDef, STUDIES, combo, defaultsOf, demarker2, differential, dwave, openPatterns, pressure, propulsion, rei, sequential, tdMa1, tdMa2 } from '../src';
+import { type AnyStudyDef, STUDIES, combo, cycles, defaultsOf, demarker2, differential, dwave, openPatterns, pressure, propulsion, rei, sequential, tdMa1, tdMa2 } from '../src';
 
 /**
  * Pins every ⚠ VERIFY default from docs/INDICATORS.md (CLAUDE.md rule 1). Changing one of these values is a
@@ -66,6 +66,10 @@ describe('⚠ VERIFY defaults are pinned', () => {
   it('TD MA I 5/12/4 and MA II 3/34', () => {
     expect(defaultsOf(tdMa1)).toMatchObject({ maLength: 5, lookback: 12, activeBars: 4 });
     expect(defaultsOf(tdMa2)).toMatchObject({ fast: 3, slow: 34 });
+  });
+
+  it('Dominant Cycles: HP cutoff twice the longest cycle, phase from the last 2 cycles, Bartels genuine ≥ 49%', () => {
+    expect(defaultsOf(cycles)).toMatchObject({ trendCutoff: 0, phaseCycles: 2, minGenuine: 49 });
   });
 
   it('every study that declares VERIFY keys exposes them as config inputs', () => {

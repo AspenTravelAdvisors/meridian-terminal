@@ -1,6 +1,7 @@
 import type { AnyStudyDef, Category } from './core/types';
 import { confluence, consensus } from './studies/composite';
 import { forwardCone } from './studies/cone';
+import { cycles } from './studies/cycles';
 import { exhaustionWindow, exhaustionZone } from './studies/exhaustion';
 import { combo } from './studies/demark/combo';
 import { dwave } from './studies/demark/dwave';
@@ -48,6 +49,8 @@ export const STUDIES: AnyStudyDef[] = [
   exhaustionWindow,
   forwardCone,
   newsEvents,
+  // Cycles (Foundation for the Study of Cycles method)
+  cycles,
   // Ichimoku
   ichimoku,
   // Standard library
@@ -92,7 +95,7 @@ export const STUDIES: AnyStudyDef[] = [
 
 export const STUDY_MAP: Record<string, AnyStudyDef> = Object.fromEntries(STUDIES.map((s) => [s.id, s]));
 
-export const CATEGORIES: Category[] = ['DeMark', 'Meridian', 'Ichimoku', 'Trend', 'Momentum', 'Volatility', 'Volume', 'Custom'];
+export const CATEGORIES: Category[] = ['DeMark', 'Meridian', 'Cycles', 'Ichimoku', 'Trend', 'Momentum', 'Volatility', 'Volume', 'Custom'];
 
 export function getStudy(id: string): AnyStudyDef | undefined {
   return STUDY_MAP[id];
