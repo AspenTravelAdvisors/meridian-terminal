@@ -68,6 +68,8 @@ export interface CycleScan {
   slope: number;
   /** HP trend over the window (scratch: valid until the next scan) */
   tau: Float64Array;
+  /** every period tested, shortest first, with its amplitude and genuine % */
+  spectrum: CycleFit[];
 }
 
 // scratch buffers, grown on demand (the engine is single-threaded per worker)
@@ -202,7 +204,9 @@ export function scanCycles(y: ArrayLike<number>, n: number, cfg: ScanCfg): Cycle
   const candidates: CycleFit[] = [];
   for (let p = cfg.minPeriod + 1; p < maxP; p++) if (AMP[p] > AMP[p - 1] && AMP[p] >= AMP[p + 1]) candidates.push(fits[p]!);
   const cycles = candidates.filter((c) => c.genuine >= cfg.minGenuine).sort((a, b) => b.strength - a.strength || a.period - b.period);
-  return { n, cycles, candidates, trend: tau[n - 1], slope: tau[n - 1] - tau[n - 2], tau };
+  const spectrum: CycleFit[] = [];
+  for (let p = cfg.minPeriod; p <= maxP; p++) spectrum.push(fits[p]!);
+  return { n, cycles, candidates, trend: tau[n - 1], slope: tau[n - 1] - tau[n - 2], tau, spectrum };
 }
 
 /** A scan's composite, as plain numbers (study state must be structured-cloneable). */

@@ -36,5 +36,27 @@ export * from './signals/alerts';
 export * from './script/dsl';
 export { exhaustionZone, exhaustionWindow, bestBand, countdownEta } from './studies/exhaustion';
 export { cycles, cyclesSchema, type CyclesCfg, type CycleFit, type CycleScan, scanCycles, hpTrend, hpLambda, bartelsScore } from './studies/cycles';
+export {
+  cycleComposite,
+  cycleCompositeSchema,
+  type CycleCompositeCfg,
+  type CycleModel,
+  type CycleTest,
+  type ComboResult,
+  type CatalogCycle,
+  fitCycles,
+  compositeAt,
+  detrendHP,
+  projectionSkill,
+  cycleTest,
+  searchCycleCombos,
+  turnsOf,
+  barsPerYear,
+  CYCLE_CATALOG,
+  catalogInBars,
+  parsePeriods,
+  distinctPeriods,
+  RANDOM_PHASE_DRAWS,
+} from './studies/cycleFit';
 export { seasonal, seasonalSchema, type SeasonalCfg, decennial, decennialSchema, type DecennialCfg } from './studies/seasonal';
 export { forwardCone, coneSchema, type ConeCfg, histQuantiles, conePhase, coneKeys, CONE_BINS, CONE_BIN_WIDTH } from './studies/cone';

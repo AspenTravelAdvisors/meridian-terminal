@@ -225,8 +225,26 @@ export interface GhostBar {
   c: number;
 }
 
+/**
+ * A curve on its own vertical scale (the chart fits it to the visible part of the price pane), e.g. a cycle composite.
+ * values[k] belongs to bar i0 + k and may run past the last bar; it is drawn solid up to `last`, dashed after.
+ */
+export interface Wave {
+  i0: number;
+  values: number[];
+  /** last bar with data */
+  last: number;
+  /** bar where a fit ends and an out-of-sample test begins (drawn as a divider) */
+  cut?: number;
+  color: Color;
+  label?: string;
+  group?: string;
+}
+
 export interface Geometry {
   pivots?: Pivot[];
+  /** curves on their own scale (cycle composites) */
+  waves?: Wave[];
   polylineColor?: Color;
   segments?: Segment[];
   /** volume profiles (per session or a fixed range) drawn as horizontal histograms */
