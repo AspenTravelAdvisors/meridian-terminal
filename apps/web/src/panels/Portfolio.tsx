@@ -33,6 +33,7 @@ import { Chip, Empty, Field, TabPanel, Tabs } from '../components/ui';
 import { getBarsCached } from '../data/useBars';
 import { download } from '../lib/download';
 import { fmtMoney, fmtNum, fmtPct, fmtPrice } from '../lib/format';
+import { formAccount } from '../lib/txAccount';
 import { uid, usePortfolio, useUi, useWorkspace } from '../state/store';
 import { fetchMatrix, useActive, useQuotes } from './hooks';
 
@@ -172,11 +173,19 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: num
 
 function Transactions({ L }: { L: LT }) {
   const pf = usePortfolio();
-  const [draft, setDraft] = useState<Partial<Transaction>>({ date: today(), type: 'buy', accountId: pf.accounts[0]?.id });
+  const [draft, setDraft] = useState<Partial<Transaction>>({ date: today(), type: 'buy' });
+  // the panel's account filter decides the account while it is set, so a new row never lands out of view
+  const accountId = formAccount(pf.accounts, draft.accountId, L.acct);
   const add = () => {
-    if (!draft.accountId || !draft.date || !draft.type) return;
-    pf.addTxs([{ ...(draft as Transaction), id: uid('t'), symbol: draft.symbol?.toUpperCase(), source: 'manual' }]);
-    setDraft({ ...draft, qty: undefined, price: undefined, amount: undefined, fee: undefined });
+    const toast = useUi.getState().toast;
+    if (!accountId) return toast({ title: 'Add an account first', body: 'Portfolio → Accounts → Add account.', tone: 'warn' });
+    if (!draft.date) return toast({ title: 'Pick a date', tone: 'warn' });
+    if (!draft.type) return toast({ title: 'Pick a transaction type', tone: 'warn' });
+    const symbol = draft.symbol?.trim().toUpperCase() || undefined;
+    pf.addTxs([{ ...(draft as Transaction), accountId, id: uid('t'), symbol, source: 'manual' }]);
+    const name = pf.accounts.find((a) => a.id === accountId)?.name ?? '';
+    toast({ title: `Added ${draft.type}${symbol ? ` ${draft.qty ?? ''} ${symbol}` : ''} to ${name}`.replace(/\s+/g, ' '), tone: 'ok' });
+    setDraft({ ...draft, accountId, qty: undefined, price: undefined, amount: undefined, fee: undefined });
   };
   const n = (v: string) => (v === '' ? undefined : Number(v));
   const sorted = L.txs.slice().sort((a, b) => b.date.localeCompare(a.date));
@@ -191,7 +200,14 @@ function Transactions({ L }: { L: LT }) {
           </select>
         </Field>
         <Field label="Account">
-          <select className="input" value={draft.accountId} onChange={(e) => setDraft({ ...draft, accountId: e.target.value })}>
+          <select
+            className="input"
+            value={accountId ?? ''}
+            onChange={(e) => {
+              setDraft({ ...draft, accountId: e.target.value });
+              if (L.acct !== 'all') L.setAcct(e.target.value); // keep the list showing the account being added to
+            }}
+          >
             {pf.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </Field>
