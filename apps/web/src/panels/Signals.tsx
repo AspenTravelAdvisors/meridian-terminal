@@ -1,5 +1,5 @@
 import { INTERVALS, type Interval, UNIVERSES } from '@meridian/data';
-import { type Bar, DEFAULT_MATRIX_WEIGHTS, type MatrixWeights, STUDIES, type ScanRow, type SizingMode, type StrategyConfig, TEST_EXPORT_SCHEMA, type TestRunCsvPart, type TestRunEvent, type TestRunRecord, type TestRunSource, type TestRunSpec, type TestWindow, type WalkForwardResult, bootstrapMeanCI, canonicalJson, getStudy, hashString, pTwoSided, histogram, matrixScore, replayQuery, rowConfluence, ruleIntervals, testRunCsv } from '@meridian/engine';
+import { type Bar, DEFAULT_MATRIX_WEIGHTS, EXHAUSTION_TEMPLATES, type MatrixWeights, STUDIES, type ScanRow, type SizingMode, type StrategyConfig, TEST_EXPORT_SCHEMA, type TestRunCsvPart, type TestRunEvent, type TestRunRecord, type TestRunSource, type TestRunSpec, type TestWindow, type WalkForwardResult, bootstrapMeanCI, canonicalJson, getStudy, hashString, pTwoSided, histogram, matrixScore, replayQuery, rowConfluence, ruleIntervals, testRunCsv } from '@meridian/engine';
 import { useMutation } from '@tanstack/react-query';
 import { AreaSeries, ColorType, createChart, LineSeries, type UTCTimestamp } from 'lightweight-charts';
 import { Play, RefreshCw } from 'lucide-react';
@@ -53,11 +53,25 @@ export function ScreenerPanel() {
   const [sort, setSort] = useState<'bars' | 'symbol' | 'chg'>('bars');
   const scripts = useScripts((s) => s.scripts);
   const [scriptIds, setScriptIds] = useState<string[]>([]);
+  const [templateId, setTemplateId] = useState('');
+  const template = EXHAUSTION_TEMPLATES.find((t) => t.id === templateId);
+  const pickTemplate = (id: string) => {
+    setTemplateId(id);
+    const t = EXHAUSTION_TEMPLATES.find((x) => x.id === id);
+    if (!t) return;
+    setIv(t.interval);
+    setLookback(t.lookback);
+    setStudies(['td-sequential', 'td-combo']);
+    setSignalFilter([]);
+    setScriptIds([]);
+  };
   const allSignals = useMemo(() => studies.flatMap((id) => getStudy(id)?.signals?.map((s) => s.id) ?? []), [studies]);
   const run = useMutation({
-    mutationFn: async () => {
+    // the variables record which template (if any) produced the rows, so the table reads right after the picker changes
+    mutationFn: async (_v: { templated: boolean; label: string }) => {
       const symbols = universes[uni] ?? [];
-      const body = { symbols, interval, studies: studies.map((id) => ({ id })), lookback, signals: signalFilter.length ? signalFilter : undefined };
+      const rules = template?.rules;
+      const body = { symbols, interval, studies: studies.map((id) => ({ id })), lookback, signals: signalFilter.length ? signalFilter : undefined, rules };
       const chosen = scripts.filter((sc) => scriptIds.includes(sc.id));
       // user scripts run in this browser's sandbox, so a scan that includes them runs here too
       if (!chosen.length)
@@ -72,7 +86,10 @@ export function ScreenerPanel() {
           symbols.map(async (s) => {
             try {
               const bars = await getBarsCached(s, interval, 500);
-              const row = await compute<ScanRow>({ op: 'scan', symbol: s, bars, studies: body.studies, lookback, signals: body.signals });
+              // higher-timeframe bars a template's rules read (closed bars only)
+              const aux: Record<string, Bar[]> = {};
+              if (rules) for (const iv of ruleIntervals(rules, interval)) aux[iv] = (await getBarsCached(s, iv as Interval, 500)).filter((b) => b.final !== false);
+              const row = await compute<ScanRow>({ op: 'scan', symbol: s, bars, studies: body.studies, lookback, signals: body.signals, rules: rules ? { rules, interval, aux } : undefined });
               for (const sc of chosen) row.signals.push(...(await scriptSignals(sc, bars, lookback)));
               row.signals.sort((a, b) => a.barsAgo - b.barsAgo);
               return row;
@@ -87,20 +104,33 @@ export function ScreenerPanel() {
   });
   const rows = useMemo(() => {
     const r = (run.data?.rows ?? []).slice();
-    const firstAgo = (x: ScanRow) => x.signals[0]?.barsAgo ?? 9999;
+    const firstAgo = (x: ScanRow) => (run.variables?.templated ? x.signals.find((g) => g.study === 'rules') : x.signals[0])?.barsAgo ?? 9999;
     r.sort((a, b) => (sort === 'symbol' ? a.symbol.localeCompare(b.symbol) : sort === 'chg' ? (b.changePct || 0) - (a.changePct || 0) : firstAgo(a) - firstAgo(b)));
-    return signalFilter.length ? r.filter((x) => x.signals.length) : r;
-  }, [run.data, sort, signalFilter]);
+    const ruleHit = (x: ScanRow) => x.signals.some((g) => g.study === 'rules');
+    return run.variables?.templated ? r.filter((x) => ruleHit(x) || x.error) : signalFilter.length ? r.filter((x) => x.signals.length) : r;
+  }, [run.data, run.variables, sort, signalFilter]);
+  const sigText = (id: string, study: string) => (study === 'rules' && run.variables?.templated ? run.variables.label : signalLabel(id));
   return (
     <div className="panel-body flex flex-col">
       <div className="flex flex-wrap items-end gap-2 border-b border-border p-2">
+        <Field label="Template">
+          <select className="input" aria-label="Screen template" value={templateId} onChange={(e) => pickTemplate(e.target.value)}>
+            <option value="">Custom (pick signals)</option>
+            <optgroup label="End of a decline">
+              {EXHAUSTION_TEMPLATES.filter((t) => t.side === 'long').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </optgroup>
+            <optgroup label="Rally likely to stall">
+              {EXHAUSTION_TEMPLATES.filter((t) => t.side === 'short').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </optgroup>
+          </select>
+        </Field>
         <Field label="Universe">
           <select className="input" value={uni} onChange={(e) => setUni(e.target.value)}>
             {Object.entries(universes).map(([k, v]) => <option key={k} value={k}>{k} ({v.length})</option>)}
           </select>
         </Field>
         <Field label="Interval">
-          <select className="input" value={interval} onChange={(e) => setIv(e.target.value as Interval)}>
+          <select className="input" value={interval} onChange={(e) => setIv(e.target.value as Interval)} title={template ? `The template was tested on ${template.interval} bars` : undefined}>
             {INTERVALS.map((iv) => <option key={iv}>{iv}</option>)}
           </select>
         </Field>
@@ -126,15 +156,23 @@ export function ScreenerPanel() {
           </Field>
         )}
         <Field label="Only rows with signal">
-          <select className="input" multiple size={1} value={signalFilter} onChange={(e) => setSignalFilter([...e.target.selectedOptions].map((o) => o.value))} title="Ctrl/⌘-click to select several">
+          <select className="input" multiple size={1} value={signalFilter} disabled={!!template} onChange={(e) => setSignalFilter([...e.target.selectedOptions].map((o) => o.value))} title={template ? 'The template decides which rows match' : 'Ctrl/⌘-click to select several'}>
             {allSignals.map((s) => <option key={s} value={s}>{signalLabel(s)}</option>)}
           </select>
         </Field>
-        <button className="btn btn-primary" onClick={() => run.mutate()} disabled={run.isPending}>
+        <button className="btn btn-primary" onClick={() => run.mutate({ templated: !!template, label: template ? (template.side === 'long' ? 'Buy exhaustion' : 'Sell warning') : '' })} disabled={run.isPending}>
           {run.isPending ? <RefreshCw className="size-3.5 animate-spin" /> : <Play className="size-3.5" />} Scan
         </button>
-        {run.data && <span className="text-[11px] text-faint">{run.data.rows.length} symbols · {Math.round(run.data.ms)} ms · {run.data.where}</span>}
+        {run.data && <span className="text-[11px] text-faint">{run.data.rows.length} symbols{run.variables?.templated ? ` · ${rows.length} matched` : ''} · {Math.round(run.data.ms)} ms · {run.data.where}</span>}
       </div>
+      {template && (
+        <div className="border-b border-border px-2 py-1.5 text-[11px]">
+          <p>{template.description}</p>
+          <p className="text-faint">
+            Study, US stocks and ETFs, daily bars: {template.evidence} History, not a forecast. Details in Guide → Research. Test it on your own symbols in the Signal Tester (Combined rules → template).
+          </p>
+        </div>
+      )}
       {!run.data && !run.isPending && <Empty title="Run a scan">Scans run server-side with the same engine code as the chart (falls back to your browser if the API is unreachable).</Empty>}
       {run.data && (
         <div className="min-h-0 flex-1 overflow-auto">
@@ -159,7 +197,7 @@ export function ScreenerPanel() {
                       {studies.map((s) => (
                         <td key={s}><div className="flex flex-wrap gap-0.5">{(r.statuses[s]?.chips ?? []).slice(0, 3).map((c, k) => <Chip key={k} text={c.text} dir={c.dir} strength={c.strength} />)}</div></td>
                       ))}
-                      <td><div className="flex flex-wrap gap-1">{r.signals.slice(0, 4).map((s, k) => <span key={k} className="text-[11px]" style={{ color: s.dir === 'bull' ? 'var(--ok)' : s.dir === 'bear' ? 'var(--danger)' : 'var(--text-dim)' }}>{signalLabel(s.id)} <span className="text-faint">{s.barsAgo}</span></span>)}</div></td>
+                      <td><div className="flex flex-wrap gap-1">{(run.variables?.templated ? [...r.signals.filter((g) => g.study === 'rules'), ...r.signals.filter((g) => g.study !== 'rules')] : r.signals).slice(0, 4).map((s, k) => <span key={k} className={`text-[11px] ${s.study === 'rules' ? 'font-semibold' : ''}`} style={{ color: s.dir === 'bull' ? 'var(--ok)' : s.dir === 'bear' ? 'var(--danger)' : 'var(--text-dim)' }}>{sigText(s.id, s.study)} <span className="text-faint">{s.barsAgo}</span></span>)}</div></td>
                     </>
                   )}
                 </tr>

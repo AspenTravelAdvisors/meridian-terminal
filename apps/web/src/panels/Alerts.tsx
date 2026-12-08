@@ -1,5 +1,5 @@
 import { INTERVALS, type Interval } from '@meridian/data';
-import { ALERT_DRAWING_TYPES, type AlertContext, type AlertHit, alertBars, alertPayload, getStudy, shouldFire } from '@meridian/engine';
+import { ALERT_DRAWING_TYPES, type AlertContext, type AlertHit, type Bar, EXHAUSTION_TEMPLATES, alertBars, alertPayload, getStudy, ruleIntervals, shouldFire } from '@meridian/engine';
 import { Bell, BellOff, Bot, Cloud, CloudOff, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { openPanel } from '../components/panels';
@@ -11,12 +11,13 @@ import { alertActivity } from '../lib/account';
 import { postJson } from '../lib/api';
 import { fmtPrice, signalLabel } from '../lib/format';
 import { useAccount } from '../state/account';
-import { useAlerts, useDrawings, useScripts, useUi } from '../state/store';
+import { useAlerts, useDrawings, useScripts, useUi, useWatchlists } from '../state/store';
 import type { Alert, AlertCondition } from '../state/types';
 import { useActive } from './hooks';
 
 type Kind = AlertCondition['kind'];
-const KINDS: Kind[] = ['signal', 'price', 'study', 'drawing', 'script'];
+const KINDS: Kind[] = ['signal', 'price', 'study', 'drawing', 'script', 'rules'];
+const KIND_LABEL: Record<Kind, string> = { signal: 'Signal', price: 'Price', study: 'Study', drawing: 'Drawing', script: 'Script', rules: 'Template' };
 
 /** The server scheduler counts as running when it has checked alerts in the last few minutes. */
 export const SERVER_FRESH_MS = 3 * 60_000;
@@ -88,6 +89,16 @@ export function AlertsPanel() {
   const [expires, setExpires] = useState('');
   const [interval, setIv] = useState<Interval>(pane.interval);
   useEffect(() => setIv(pane.interval), [pane.interval]);
+  const lists = useWatchlists((s) => s.lists);
+  const [templateId, setTemplateId] = useState(EXHAUSTION_TEMPLATES[0].id);
+  const template = EXHAUSTION_TEMPLATES.find((t) => t.id === templateId) ?? EXHAUSTION_TEMPLATES[0];
+  /** '' = this chart's symbol; otherwise a watchlist id (one alert per symbol) */
+  const [target, setTarget] = useState('');
+  // templates were tested on daily bars: their alerts run on the template's own interval
+  useEffect(() => {
+    if (kind === 'rules') setIv(template.interval);
+    else setIv(pane.interval);
+  }, [kind, template.interval, pane.interval]);
   useEffect(() => {
     if (!signal && sigs[0]) setSignal(sigs[0].id);
   }, [sigs, signal]);
@@ -128,6 +139,30 @@ export function AlertsPanel() {
       if (!drawingId) return;
       condition = { kind, drawingId, op: crossOp };
       name = `${pane.symbol}: price ${op.replace('_', ' ')} drawing`;
+    } else if (kind === 'rules') {
+      const list = lists.find((l) => l.id === target);
+      const symbols = list ? list.symbols : [pane.symbol];
+      const have = useAlerts.getState().alerts;
+      let made = 0;
+      for (const sym of symbols) {
+        // one alert per symbol and template: creating it again for a watchlist skips the ones that exist
+        if (have.some((x) => x.symbol === sym && x.interval === template.interval && x.condition.kind === 'rules' && x.condition.template === template.id)) continue;
+        add({
+          name: `${sym} ${template.interval}: ${template.name}`,
+          symbol: sym,
+          interval: template.interval,
+          condition: { kind: 'rules', label: template.name, template: template.id, side: template.side, rules: template.rules },
+          mode,
+          timing,
+          expires: expires ? Date.parse(expires) : undefined,
+          channels: { app: true, browser: notify, push: notify, webhook: webhook || undefined, email: email || undefined },
+        });
+        made++;
+      }
+      if (notify && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+      const skipped = symbols.length - made;
+      useUi.getState().toast({ title: made ? `${made} alert${made === 1 ? '' : 's'} created` : 'No new alerts', body: `${template.name}${list ? ` · ${list.name}` : ` · ${pane.symbol}`}${skipped ? ` · ${skipped} already set` : ''}`, tone: made ? 'ok' : 'warn' });
+      return;
     } else {
       if (!script || !scriptSignal) return;
       condition = { kind, scriptId: script.id, signal: scriptSignal };
@@ -153,17 +188,26 @@ export function AlertsPanel() {
       <div className="flex flex-col gap-2 border-b border-border p-3">
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Alert condition">
           {KINDS.map((k) => (
-            <button key={k} role="tab" aria-selected={kind === k} className="btn-ghost h-6 capitalize" data-active={kind === k} onClick={() => setKind(k)}>
-              {k}
+            <button key={k} role="tab" aria-selected={kind === k} className="btn-ghost h-6" data-active={kind === k} onClick={() => setKind(k)}>
+              {KIND_LABEL[k]}
             </button>
           ))}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Symbol">
-            <input className="input" value={pane.symbol} readOnly aria-label="Alert symbol" />
-          </Field>
+          {kind === 'rules' ? (
+            <Field label="Symbols">
+              <select className="input" aria-label="Alert symbols" value={target} onChange={(e) => setTarget(e.target.value)}>
+                <option value="">{pane.symbol} (this chart)</option>
+                {lists.map((l) => <option key={l.id} value={l.id}>Watchlist: {l.name} ({l.symbols.length})</option>)}
+              </select>
+            </Field>
+          ) : (
+            <Field label="Symbol">
+              <input className="input" value={pane.symbol} readOnly aria-label="Alert symbol" />
+            </Field>
+          )}
           <Field label="Interval">
-            <select className="input" value={interval} onChange={(e) => setIv(e.target.value as Interval)}>
+            <select className="input" value={interval} disabled={kind === 'rules'} title={kind === 'rules' ? `Templates run on the ${template.interval} bars they were tested on` : undefined} onChange={(e) => setIv(e.target.value as Interval)}>
               {INTERVALS.map((iv) => <option key={iv}>{iv}</option>)}
             </select>
           </Field>
@@ -200,6 +244,22 @@ export function AlertsPanel() {
                 ))}
               </select>
             </Field>
+          )}
+          {kind === 'rules' && (
+            <div className="col-span-2 flex flex-col gap-1">
+              <Field label="Exhaustion template">
+                <select className="input" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+                  <optgroup label="End of a decline">
+                    {EXHAUSTION_TEMPLATES.filter((t) => t.side === 'long').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </optgroup>
+                  <optgroup label="Rally likely to stall">
+                    {EXHAUSTION_TEMPLATES.filter((t) => t.side === 'short').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </optgroup>
+                </select>
+              </Field>
+              <p className="text-[11px]">{template.description}</p>
+              <p className="text-[10px] text-faint">Study, US stocks and ETFs, daily bars: {template.evidence} History, not a forecast; see Guide → Research.</p>
+            </div>
           )}
           {kind === 'script' && (
             <>
@@ -257,7 +317,7 @@ export function AlertsPanel() {
           </Field>
         </div>
         <button className="btn btn-primary self-start" onClick={create}>
-          <Bell className="size-3.5" /> Create alert
+          <Bell className="size-3.5" /> {kind === 'rules' && target ? 'Create alerts for the watchlist' : 'Create alert'}
         </button>
         <WhereAlertsRun />
       </div>
@@ -341,6 +401,11 @@ async function evaluate(a: Alert): Promise<AlertHit | null> {
     const { result } = await runScriptSandboxed(sc.code, bars, sc.inputs);
     if (result.error) throw new Error(`script: ${result.error}`);
     ctx.scriptSignals = result.signals;
+  }
+  if (c.kind === 'rules') {
+    const aux: Record<string, Bar[]> = {};
+    for (const iv of ruleIntervals(c.rules, a.interval)) aux[iv] = (await getBarsCached(a.symbol, iv as Interval, 500, 20_000)).filter((b) => b.final !== false);
+    ctx.ruleAux = aux;
   }
   return compute<AlertHit | null>({ op: 'alert', alert: a, bars, ctx });
 }

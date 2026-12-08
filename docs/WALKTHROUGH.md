@@ -484,6 +484,15 @@ watchlists), a timeframe, the studies to evaluate, and how recent a signal must 
 with specific signals. Scans run on the server with the same engine as the chart. Sort by signal recency, symbol or change, and click a row to
 chart it.
 
+**Templates.** The *Template* menu holds the five **exhaustion templates** from [RESEARCH.md](RESEARCH.md), the combinations that
+held up over 107 symbols from 2007 to 2026. Three mark the likely end of a decline (*Combo 13 below the 200-day*, *Sequential 13
+below the 200-day*, *Sequential and Combo 13 agree*); two mark a rally likely to stall (*weekly Combo 13 + daily sell 9*, *weekly
+Sequential 13 + daily Combo 13*). Picking one sets the timeframe to daily, the lookback to 5 bars and the status columns to
+Sequential and Combo, and shows what the template is and what the study found. The scan then lists only symbols where the
+template fired within the lookback, labelled **Buy exhaustion** or **Sell warning** with how many bars ago. Templates that read
+the weekly chart fetch weekly bars too, and only use weeks that have closed. The study found them useful on stocks and ETFs,
+not on futures, FX or crypto. *Custom* returns to picking signals yourself.
+
 **MTF Matrix.** Rows are symbols; columns are timeframes (15m to 1M). Each cell summarises the Sequential and Combo state as a
 signed score: **+** means buy-side exhaustion (a decline is getting stretched), **−** means sell-side. **Confluence** is the
 weighted average across the row. **Weights** lets you weight setups, fresh 9s, countdowns, fresh Sequential 13s
@@ -586,7 +595,8 @@ has closed, so a weekly condition never sees the week in progress. Lines drawn a
 read where they're drawn; lines drawn from later bars (Chikou) are refused. Entries fire on the bar the rule turns true (or
 on every true bar, if you choose). Exits are separate rules that fire on every bar they're true. In strategy mode, **Signal
 exits** sets whether exit rules and opposite signals fill at the next open (the default) or at the signal bar's close. Two
-templates are included, and the panel shows how many bars each condition was true. Combined rules export, hash and replay
+templates are included, plus the five *Research:* exhaustion templates the screener and alerts use (see
+[RESEARCH.md](RESEARCH.md)), so you can re-test them on your own symbols and periods. The panel shows how many bars each condition was true. Combined rules export, hash and replay
 through `GET /api/tester?study=rules&rules=…` like any other test. Walk-forward doesn't support them yet.
 
 **Periods and out-of-sample testing.** *Period* picks what the test evaluates:
@@ -653,6 +663,10 @@ Create alerts from the **Alerts** panel (or the Alert button). Conditions:
 - **Study value**: a study output crosses a value, for example DeMarker I crossing 40.
 - **Drawing**: price crosses one of your drawn lines.
 - **Script**: a `signal()` from one of your saved Meridian Scripts.
+- **Template**: one of the exhaustion templates from [RESEARCH.md](RESEARCH.md), for this chart's symbol or for **every symbol
+  in a watchlist** at once (one alert per symbol; symbols that already have it are skipped). Templates run on the daily bars they
+  were tested on and fire at the close of the bar the template turns true. The weekly ones also read closed weekly bars, on the
+  server as well as in the browser.
 
 Options:
 - **Once** or **every bar**.
@@ -669,8 +683,9 @@ as its scheduler runs. The line under the Create button tells you which is happe
 record of what fired, so an alert never fires twice for the same bar. Setup for minute-by-minute server checks is in
 **Account → Background alerts** and `docs/ACCOUNTS.md`.
 
-A good set to start with: *Seq SETUP 9* (both sides) on the daily chart of your watchlist names, *CD 13* on the weekly chart,
-and *TDST break* on anything you hold.
+A good set to start with: the **Template** alerts for your watchlist. The buy templates flag a decline that has likely run its
+course; the sell warnings flag a rally on anything you hold that is likely to stall (a reason to trim or protect, not to short).
+Add *TDST break* on anything you hold.
 
 ---
 
@@ -828,7 +843,8 @@ alone.
 
 ### 4. Top-down routine (a five-minute daily scan)
 1. **MTF Matrix** on your watchlist → sort by confluence → note the 3–5 most stretched names.
-2. **Screener** on the daily chart, filtered to *SETUP 9 / CD 13 within 3 bars*.
+2. **Screener** → *Template* → a buy template (or a sell warning for what you hold). These are the combinations that held up in
+   [RESEARCH.md](RESEARCH.md); a plain *SETUP 9 / CD 13 within 3 bars* filter casts a wider net.
 3. For each candidate, open a **2-chart layout** (weekly + daily, linked) and check the DeMark Status statistics for that symbol.
 4. Create **alerts** for the next decisive event, such as the 13 completing or a TDST break, instead of watching.
 5. Write one **journal** line per idea with its invalidation level.

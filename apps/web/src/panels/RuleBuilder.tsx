@@ -1,5 +1,5 @@
 import { INTERVALS } from '@meridian/data';
-import { type CompareOp, type RuleCondition, type RuleGroup, type RuleOperand, type RuleSet, STUDIES, getStudy, inputsSchema, resolveConfig } from '@meridian/engine';
+import { type CompareOp, EXHAUSTION_TEMPLATES, type RuleCondition, type RuleGroup, type RuleOperand, type RuleSet, STUDIES, getStudy, inputsSchema, resolveConfig } from '@meridian/engine';
 import { Plus, X } from 'lucide-react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -28,6 +28,8 @@ export const RULE_TEMPLATES: { name: string; rules: RuleSet }[] = [
       longExit: { combine: 'any', conditions: [{ kind: 'compare', left: close, op: 'crossesBelow', right: { kind: 'line', study: 'ichimoku', output: 'kijun' } }] },
     },
   },
+  // the exhaustion templates the screener and alerts use (docs/RESEARCH.md), so a screen can be re-tested on any symbols
+  ...EXHAUSTION_TEMPLATES.map((t) => ({ name: `Research: ${t.name}`, rules: t.rules })),
 ];
 
 interface RulesState {

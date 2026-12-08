@@ -28,6 +28,7 @@ export * from './studies/std/structure';
 export * from './signals/tester';
 export * from './signals/record';
 export * from './signals/rules';
+export * from './signals/templates';
 export * from './signals/uncertainty';
 export * from './signals/matrix';
 export * from './signals/scan';

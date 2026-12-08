@@ -2,6 +2,7 @@ import { computeStudy } from '../core/runner';
 import type { Bar } from '../core/types';
 import { getStudy } from '../registry';
 import { resolveConfig } from '../core/params';
+import { type RuleSet, evaluateRules, intervalMs } from './rules';
 
 /**
  * Alert conditions and their evaluation, shared by the in-browser alert manager and the server scheduler
@@ -15,7 +16,9 @@ export type AlertCondition =
   | { kind: 'study'; study: string; output: string; op: 'crosses_above' | 'crosses_below'; value: number }
   | { kind: 'drawing'; drawingId: string; op: 'crosses_above' | 'crosses_below' }
   /** a `signal(…)` emitted by a Meridian Script (evaluated by the caller's script sandbox) */
-  | { kind: 'script'; scriptId: string; signal: string };
+  | { kind: 'script'; scriptId: string; signal: string }
+  /** combined rules (e.g. an exhaustion template): fires on the bar the rules' long or short entry turns true */
+  | { kind: 'rules'; label: string; template?: string; side: 'long' | 'short'; rules: RuleSet };
 
 export interface AlertChannels {
   app: boolean;
@@ -57,6 +60,8 @@ export interface AlertContext {
   drawing?: AlertDrawing;
   /** signals of the alert's script run over the same bars the evaluator receives */
   scriptSignals?: { i: number; id: string }[];
+  /** closed bars of each higher timeframe a `rules` condition reads, keyed by interval (see `ruleIntervals`) */
+  ruleAux?: Record<string, readonly Bar[]>;
 }
 
 export interface AlertHit {
@@ -119,6 +124,12 @@ export function evaluateAlert(a: AlertSpec, bars: readonly Bar[], ctx: AlertCont
       if (!ctx.scriptSignals) throw new Error('script result missing');
       const hit = ctx.scriptSignals.some((s) => s.i === n - 1 && s.id === c.signal);
       return { ...base, fired: hit, message: alertSignalLabel(c.signal) };
+    }
+    case 'rules': {
+      const aux = Object.fromEntries(Object.entries(ctx.ruleAux ?? {}).map(([iv, b]) => [iv, { bars: b, intervalMs: intervalMs(iv) }]));
+      const ev = evaluateRules({ bars, intervalMs: intervalMs(a.interval) }, c.rules, aux, a.interval);
+      const id = c.side === 'long' ? 'RULE_LONG_ENTRY' : 'RULE_SHORT_ENTRY';
+      return { ...base, fired: ev.entries.some((e) => e.i === n - 1 && e.id === id), message: c.label };
     }
     case 'signal':
     case 'study': {

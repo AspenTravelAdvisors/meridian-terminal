@@ -1,5 +1,5 @@
 import { type Interval, INTERVALS, fetchBars } from '@meridian/data';
-import { type AlertSpec, type Bar, alertBars, alertPayload, evaluateAlert, shouldFire } from '@meridian/engine';
+import { type AlertSpec, type Bar, alertBars, alertPayload, evaluateAlert, ruleIntervals, shouldFire } from '@meridian/engine';
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { type Db, newId, schema } from './db';
 import { type ServerEnv, mapLimit } from './http';
@@ -84,6 +84,8 @@ export async function runAlerts(db: Db, env: ServerEnv, fetcher: typeof fetch, n
     for (const a of u.alerts) {
       summary.alerts++;
       if (isInterval(a.interval)) markets.set(`${a.symbol}|${a.interval}`, { symbol: a.symbol, interval: a.interval });
+      // higher timeframes a rules alert reads come from the same shared fetch
+      if (a.condition.kind === 'rules') for (const iv of ruleIntervals(a.condition.rules, a.interval)) if (isInterval(iv)) markets.set(`${a.symbol}|${iv}`, { symbol: a.symbol, interval: iv });
     }
   const bars = new Map<string, Bar[] | Error>();
   await mapLimit([...markets], 6, async ([k, m]) => {
@@ -120,7 +122,17 @@ export async function runAlerts(db: Db, env: ServerEnv, fetcher: typeof fetch, n
             if (r.error) throw new Error(`script: ${r.error}`);
             scriptSignals = r.signals;
           }
-          const hit = evaluateAlert(a, view, { drawing, scriptSignals });
+          let ruleAux: Record<string, Bar[]> | undefined;
+          if (c.kind === 'rules') {
+            ruleAux = {};
+            for (const iv of ruleIntervals(c.rules, a.interval)) {
+              const hb = bars.get(`${a.symbol}|${iv}`);
+              if (!hb) throw new Error(`no ${iv} bars`);
+              if (hb instanceof Error) throw hb;
+              ruleAux[iv] = hb.filter((b) => b.final !== false);
+            }
+          }
+          const hit = evaluateAlert(a, view, { drawing, scriptSignals, ruleAux });
           summary.evaluated++;
           patch.lastError = null;
           const last = Math.max(st?.lastFiredBar ?? -Infinity, a.lastFiredBar ?? -Infinity);

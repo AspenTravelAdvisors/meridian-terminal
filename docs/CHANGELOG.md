@@ -7,6 +7,16 @@
   default) that draws the 5 label at twice the section's font size, so completed fifth waves stand out. Labels that would
   collide still move apart, and a big 5 under a trough drops lower to clear its pivot. Studies opt in with
   `StyleGroupSpec.bigLabel`.
+- **Signal research and exhaustion templates.** `docs/RESEARCH.md` (also in the Guide panel) records a study of about 45
+  signal combinations on 107 symbols, 2007–2018 to choose and 2019–2026 to check, against random entries. Buy 13s (Combo v2
+  and Sequential, best when both agree) held up in both periods on stocks and ETFs; sell signals needed a weekly 13 and marked
+  stalls rather than declines; DeMarker/REI duration and the Confluence score added no measurable edge. The five rules that held
+  up are `EXHAUSTION_TEMPLATES` in the engine (`signals/templates.ts`) and are used by:
+  - **Screener → Template**, which scans with combined rules (`scanBars` and `POST /api/scan` accept `rules`, fetching closed
+    higher-timeframe bars as needed);
+  - **Alerts → Template**, a new `rules` alert condition, for one symbol or every symbol in a watchlist, evaluated the same way
+    in the browser and by the server scheduler;
+  - **Signal Tester → Combined rules → Research: …** templates, to re-test them.
 - **Strategy notes in the Guide.** The Guide panel (phone: More → Guide) now includes `docs/STRATEGY.md` after the
   walkthrough: how the DeMark-style studies are layered, the checklist and the default stack. It has its own group in
   *Go to…* and is covered by search. References between the walkthrough and the strategy notes are links that jump within

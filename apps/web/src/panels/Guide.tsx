@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import research from '../../../../docs/RESEARCH.md?raw';
 import strategy from '../../../../docs/STRATEGY.md?raw';
 import walkthrough from '../../../../docs/WALKTHROUGH.md?raw';
 import { docLinkTarget, slugify, splitDoc, type GuideDoc } from '../lib/guideDocs';
@@ -7,11 +8,12 @@ import { Markdown, type DocLinks } from '../lib/markdown';
 const DOCS: { file: string; prefix: string; label: string; text: string }[] = [
   { file: 'WALKTHROUGH.md', prefix: 'g-', label: 'Walkthrough', text: walkthrough },
   { file: 'STRATEGY.md', prefix: 's-', label: 'Strategy: how the studies layer', text: strategy },
+  { file: 'RESEARCH.md', prefix: 'r-', label: 'Research: which signals held up', text: research },
 ];
 
 /**
- * The walkthrough (docs/WALKTHROUGH.md) followed by the strategy notes (docs/STRATEGY.md), both bundled at build time, with a
- * jump-to-section index and search. Links between the two docs jump within the panel.
+ * The walkthrough (docs/WALKTHROUGH.md), the strategy notes (docs/STRATEGY.md) and the signal research (docs/RESEARCH.md),
+ * bundled at build time, with a jump-to-section index and search. Links between the docs jump within the panel.
  */
 export function GuidePanel() {
   const [q, setQ] = useState('');

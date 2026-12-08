@@ -1,7 +1,8 @@
 import { INTERVALS, SYMBOL_RE, fetchBars } from '@meridian/data';
-import { DEFAULT_MATRIX_WEIGHTS, getStudy, matrixCell, scanBars } from '@meridian/engine';
+import { type Bar, DEFAULT_MATRIX_WEIGHTS, getStudy, matrixCell, ruleIntervals, scanBars } from '@meridian/engine';
 import { z } from 'zod';
 import { HttpError, type ServerEnv, body, json, mapLimit, rateLimit } from '../http';
+import { rulesSchema } from './tester';
 
 const scanBody = z.object({
   symbols: z.array(z.string().regex(SYMBOL_RE)).min(1).max(40),
@@ -14,6 +15,8 @@ const scanBody = z.object({
   lookback: z.number().int().min(0).max(500).default(10),
   limit: z.number().int().min(50).max(2000).default(500),
   adjust: z.enum(['split', 'all', 'none']).default('split'),
+  /** combined rules (e.g. an exhaustion template): rows list the entries that fired within the lookback */
+  rules: rulesSchema.optional(),
 });
 
 /**
@@ -24,11 +27,16 @@ export async function scanRoute(req: Request, env: ServerEnv, fetcher: typeof fe
   rateLimit(req, 'scan', 20, now);
   const b = await body(req, scanBody);
   for (const s of b.studies) if (!getStudy(s.id)) throw new HttpError(400, `unknown study ${s.id}`);
+  const auxIvs = b.rules ? ruleIntervals(b.rules, b.interval) : [];
+  for (const iv of auxIvs) if (!(INTERVALS as readonly string[]).includes(iv)) throw new HttpError(400, `unknown interval ${iv}`);
   const t0 = Date.now();
   const rows = await mapLimit(b.symbols, 6, async (symbol) => {
     try {
       const r = await fetchBars(symbol, b.interval, { limit: b.limit, adjust: b.adjust, now }, fetcher, env);
-      return { ...scanBars(r.symbol, r.bars, b.studies, { lookback: b.lookback, signals: b.signals }), name: r.info.name, simulated: r.simulated, provider: r.provider };
+      const aux: Record<string, Bar[]> = {};
+      for (const iv of auxIvs) aux[iv] = (await fetchBars(symbol, iv as (typeof INTERVALS)[number], { limit: 500, adjust: b.adjust, now }, fetcher, env)).bars.filter((x) => x.final !== false);
+      const rules = b.rules ? { rules: b.rules, interval: b.interval, aux } : undefined;
+      return { ...scanBars(r.symbol, r.bars, b.studies, { lookback: b.lookback, signals: b.signals, rules }), name: r.info.name, simulated: r.simulated, provider: r.provider };
     } catch (e) {
       return { symbol, error: e instanceof Error ? e.message : String(e), last: NaN, changePct: NaN, bars: 0, statuses: {}, signals: [] };
     }

@@ -56,7 +56,7 @@ const condition = z.union([
   z.object({ kind: z.literal('compare'), interval: z.enum(INTERVALS).optional(), left: operand, op: z.enum(['>', '<', '>=', '<=', 'crossesAbove', 'crossesBelow']), right: operand }),
 ]);
 const group = z.object({ combine: z.enum(['all', 'any']), conditions: z.array(condition).min(1).max(8) });
-const rulesSchema = z.object({ trigger: z.enum(['rising', 'every']), longEntry: group.optional(), shortEntry: group.optional(), longExit: group.optional(), shortExit: group.optional() });
+export const rulesSchema = z.object({ trigger: z.enum(['rising', 'every']), longEntry: group.optional(), shortEntry: group.optional(), longExit: group.optional(), shortExit: group.optional() });
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD');
 const wfSchema = z.object({

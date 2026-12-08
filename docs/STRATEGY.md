@@ -63,3 +63,6 @@ sets inputs on its own instances.
 - Vendor implementations (Bloomberg, Symbolik) differ in some settings. `VERIFY_LOG.md` records which variant Meridian uses and why.
 - Few independent backtests exist. Use the **Signal Tester** on your own symbols, and treat the stack as a framework for judgment,
   not a black box. Analysis, not investment advice.
+- [RESEARCH.md](RESEARCH.md) tests this checklist on 107 symbols, 2007–2026. Buy 13s (Combo and Sequential, best when both agree)
+  held up; sell signals needed a weekly 13; the DeMarker/REI duration step and the Confluence score did not add a measurable edge.
+  The winners are the **exhaustion templates** in the screener, alerts and Signal Tester.
