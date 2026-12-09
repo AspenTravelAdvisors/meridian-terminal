@@ -158,6 +158,14 @@ describe('API', () => {
     expect(((await (await get(ru.replay)).json()) as typeof aj).runs[0].hashes.run).toBe(ru.runs[0].hashes.run);
     expect((await get('/api/tester?symbol=SIM:DEMO&study=rules')).status).toBe(400);
   });
+  it('holdings screenshot reader explains it needs a key and validates the image', async () => {
+    const png = 'A'.repeat(200);
+    const r = await post('/api/holdings/extract', { image: png, mediaType: 'image/png' });
+    expect(r.status).toBe(503);
+    expect(((await r.json()) as { error: string }).error).toMatch(/ANTHROPIC_API_KEY/);
+    expect((await post('/api/holdings/extract', { image: png, mediaType: 'image/tiff' })).status).toBe(400);
+    expect((await post('/api/holdings/extract', { image: 'x', mediaType: 'image/png' })).status).toBe(400);
+  });
   it('falls back to a deterministic rule-based briefing', async () => {
     const r = await post('/api/analyst', { symbol: 'SIM:DEMO', interval: '1D', context: { simulated: true, chips: [{ text: 'B-Setup 7', dir: 'bull' }], recentSignals: [{ id: 'SEQ_BUY_SETUP_9', barsAgo: 2, dir: 'bull' }] } });
     expect(r.headers.get('x-meridian-analyst')).toBe('rule-based');

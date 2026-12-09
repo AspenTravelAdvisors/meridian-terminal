@@ -2,6 +2,7 @@ import { HttpError, type ServerEnv, corsHeaders, errorResponse, json } from './h
 import { accountRoutes } from './routes/account';
 import { alertRoutes } from './routes/alerts';
 import { analystRoute } from './routes/analyst';
+import { holdingsExtractRoute } from './routes/holdings';
 import { barsRoute, healthRoute, quotesRoute, searchRoute } from './routes/market';
 import { newsRoute } from './routes/news';
 import { notifyRoute } from './routes/notify';
@@ -29,6 +30,7 @@ const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = {
   '/api/matrix': { POST: matrixRoute },
   '/api/tester': { GET: testerRoute },
   '/api/analyst': { POST: analystRoute },
+  '/api/holdings/extract': { POST: holdingsExtractRoute },
   '/api/notify': { POST: notifyRoute },
   ...accountRoutes,
   ...syncRoutes,
