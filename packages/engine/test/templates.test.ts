@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type AlertSpec, type Bar, EXHAUSTION_TEMPLATES, type RuleCondition, evaluateAlert, evaluateRules, getStudy, intervalMs, ruleIntervals, scanBars, templateById } from '../src';
+import { type AlertSpec, type Bar, EXHAUSTION_TEMPLATES, type RuleCondition, evaluateAlert, evaluateRules, getStudy, intervalMs, ruleIntervals, scanBars, templateById, templateIntervals } from '../src';
 import { randomWalk } from './helpers';
 
 const DAY = 86_400_000;
@@ -75,6 +75,28 @@ describe('exhaustion templates', () => {
       expect(row.signals.filter((s) => s.study === 'rules').map((s) => s.barsAgo)).toEqual(want);
       if (e.length) expect(want.length).toBeGreaterThan(0);
     }
+  });
+
+  it('one scan with every template lists the same entries as one scan per template, tagged by template', () => {
+    const ids = EXHAUSTION_TEMPLATES.map((t) => t.id);
+    expect(templateIntervals(ids, '1D')).toEqual(['1W']);
+    expect(templateIntervals(['nope', 'buy-seq13'], '1D')).toEqual([]);
+    const lookback = 400;
+    const view = bars.slice(0, 2500);
+    const wview = wk.filter((w) => w.t + 7 * DAY <= view[view.length - 1].t + DAY);
+    const all = scanBars('SIM', view, [], { lookback, templates: { ids: [...ids, 'nope'], interval: '1D', aux: { '1W': wview } } });
+    expect(all.signals.every((s) => s.study === 'template' && ids.includes(s.template!))).toBe(true);
+    let total = 0;
+    for (const t of EXHAUSTION_TEMPLATES) {
+      const one = scanBars('SIM', view, [], { lookback, rules: { rules: t.rules, interval: t.interval, aux: { '1W': wview } } });
+      const want = one.signals.filter((s) => s.study === 'rules').map((s) => [s.id, s.barsAgo]);
+      expect(all.signals.filter((s) => s.template === t.id).map((s) => [s.id, s.barsAgo]), t.id).toEqual(want);
+      total += want.length;
+    }
+    expect(total).toBeGreaterThan(0);
+    // sorted newest first across templates
+    const ago = all.signals.map((s) => s.barsAgo);
+    expect(ago).toEqual(ago.slice().sort((a, b) => a - b));
   });
 
   it('a rules alert fires on the last bar exactly when the rules enter there, and never reads later bars', () => {

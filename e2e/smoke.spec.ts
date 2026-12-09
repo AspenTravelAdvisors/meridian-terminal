@@ -29,9 +29,29 @@ test('rule inspector explains the hovered bar', async ({ page }) => {
 
 test('screener scans the simulated universe', async ({ page }) => {
   await page.locator('.dv-tab', { hasText: 'Screener' }).click();
-  await page.locator('select').filter({ hasText: 'Simulated' }).first().selectOption('Simulated');
+  // tick Simulated as the only universe
+  await page.getByLabel('Universes', { exact: true }).click();
+  const group = page.getByRole('group', { name: 'Universes to scan' });
+  await group.getByRole('button', { name: 'Clear' }).click();
+  await group.getByRole('checkbox', { name: /^Simulated/ }).check();
   await page.getByRole('button', { name: 'Scan', exact: true }).click();
   await expect(page.getByText('SIM:TREND')).toBeVisible({ timeout: 20_000 });
+});
+
+test('screener runs every template at once over several universes', async ({ page }) => {
+  await page.locator('.dv-tab', { hasText: 'Screener' }).click();
+  await page.getByLabel('Universes', { exact: true }).click();
+  const group = page.getByRole('group', { name: 'Universes to scan' });
+  await group.getByRole('button', { name: 'Clear' }).click();
+  await group.getByRole('checkbox', { name: /^Simulated/ }).check();
+  await group.getByRole('checkbox', { name: /^Index ETFs/ }).check();
+  await expect(page.getByLabel('Universes', { exact: true })).toContainText('2 universes (9)');
+  // keep the scan offline: SIM symbols only
+  await group.getByRole('checkbox', { name: /^Index ETFs/ }).uncheck();
+  await page.getByRole('button', { name: 'Run all templates' }).click();
+  await expect(page.getByText(/Every exhaustion template in one scan/)).toBeVisible();
+  await expect(page.getByText(/\d+ symbols · \d+ matched/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel('Screen template')).toHaveValue('__all');
 });
 
 test('signal tester runs an event study', async ({ page }) => {

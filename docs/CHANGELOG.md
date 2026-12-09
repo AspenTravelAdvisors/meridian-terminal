@@ -12,6 +12,12 @@
   dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
+- **Screener: Run all templates, and several universes at once.** *Run all templates* scans with all five exhaustion
+  templates in one pass (one bar fetch per symbol) and names the templates that fired on each row, with a per-template
+  count. The *Template* menu has the same as **All templates**. *Universes* is now a checklist: tick several portfolios,
+  watchlists or built-in lists (or **All portfolios**) and the screen runs on their combined symbols, with an **In** column
+  showing where each symbol came from. Picks over 40 symbols go to the server in batches. `scanBars` and `POST /api/scan`
+  take `templates` (template ids); entries come back as `study: 'template'` with the template's id.
 - **Create a portfolio from a screenshot of your holdings** (*Portfolio → From screenshot*, or *Create from screenshot*
   on an empty portfolio). Claude vision reads the positions table (`POST /api/holdings/extract`, needs
   `ANTHROPIC_API_KEY`); you review and edit the rows next to the image, then create a new account or add to an existing one.

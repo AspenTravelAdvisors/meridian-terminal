@@ -551,11 +551,15 @@ weekends and holidays. As with the chart marks, a countdown can be cancelled or 
 
 ## Screener and MTF Matrix
 
-**Screener.** Pick a universe (US mega caps, sector ETFs, index ETFs, crypto majors, futures and FX, simulated, any of your
+**Screener.** Tick one or more universes (US mega caps, sector ETFs, index ETFs, crypto majors, futures and FX, simulated, any of your
 watchlists, or your portfolio: one universe per account that has open positions, listed as **Portfolio: *account name***,
 plus **Portfolio: all accounts** when more than one account holds something), a timeframe, the studies to evaluate, and how recent a signal must be ("within N bars"). Optionally keep only rows
 with specific signals. Scans run on the server with the same engine as the chart. Sort by signal recency, symbol or change, and click a row to
 chart it.
+
+The *Universes* menu is a checklist: tick several (two portfolios and a watchlist, say) to scan their combined symbols, each
+listed once. **All portfolios** ticks every account's universe in one click; **Clear** unticks everything. With more than one
+ticked, an **In** column shows which universes each symbol came from. Picks over 40 symbols are scanned in batches of 40.
 
 **Templates.** The *Template* menu holds the five **exhaustion templates** from [RESEARCH.md](RESEARCH.md), the combinations that
 held up over 107 symbols from 2007 to 2026. Three mark the likely end of a decline (*Combo 13 below the 200-day*, *Sequential 13
@@ -565,6 +569,12 @@ Sequential and Combo, and shows what the template is and what the study found. T
 template fired within the lookback, labelled **Buy exhaustion** or **Sell warning** with how many bars ago. Templates that read
 the weekly chart fetch weekly bars too, and only use weeks that have closed. The study found them useful on stocks and ETFs,
 not on futures, FX or crypto. *Custom* returns to picking signals yourself.
+
+**Run all templates** (next to *Scan*) scans the ticked universes with all five templates at once: daily bars, a 5-bar
+lookback, one bar fetch per symbol. The *Template* menu switches to **All templates**. Rows show symbols where at least one
+template fired, naming each one (green for the buy templates, orange for the sell warnings) with how many bars ago. A line
+above the table counts the symbols each template matched. To change the timeframe or lookback, pick **All templates** in the
+menu, set them, and press *Scan*.
 
 **MTF Matrix.** Rows are symbols; columns are timeframes (15m to 1M). Each cell summarises the Sequential and Combo state as a
 signed score: **+** means buy-side exhaustion (a decline is getting stretched), **−** means sell-side. **Confluence** is the

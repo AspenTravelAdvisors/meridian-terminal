@@ -6,6 +6,7 @@ import {
   evaluateAlert,
   type MatrixWeights,
   type ScanRules,
+  type ScanTemplates,
   type StrategyConfig,
   type TestEvent,
   type TestRunEvent,
@@ -27,7 +28,7 @@ import {
 /** Generic off-main-thread compute for panels: screener, MTF matrix, signal tester, alerts, status cards. */
 export type ComputeOp =
   | { op: 'matrix'; bars: Bar[]; weights?: MatrixWeights }
-  | { op: 'scan'; symbol: string; bars: Bar[]; studies: { id: string; cfg?: Record<string, unknown> }[]; lookback: number; signals?: string[]; rules?: ScanRules }
+  | { op: 'scan'; symbol: string; bars: Bar[]; studies: { id: string; cfg?: Record<string, unknown> }[]; lookback: number; signals?: string[]; rules?: ScanRules; templates?: ScanTemplates }
   | { op: 'events'; bars: Bar[]; study: string; cfg?: Record<string, unknown>; signals: string[] }
   | { op: 'eventStudy'; bars: Bar[]; events: TestEvent[]; horizons: number[]; seed: number; samples: number }
   | { op: 'strategy'; bars: Bar[]; config: StrategyConfig }
@@ -43,7 +44,7 @@ function run(m: ComputeOp): unknown {
     case 'matrix':
       return matrixCell(m.bars, m.weights);
     case 'scan':
-      return scanBars(m.symbol, m.bars, m.studies, { lookback: m.lookback, signals: m.signals, rules: m.rules });
+      return scanBars(m.symbol, m.bars, m.studies, { lookback: m.lookback, signals: m.signals, rules: m.rules, templates: m.templates });
     case 'events': {
       const def = getStudy(m.study);
       if (!def) throw new Error(`unknown study ${m.study}`);

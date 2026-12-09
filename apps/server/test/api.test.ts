@@ -119,6 +119,19 @@ describe('API', () => {
     // a template that can't be parsed is rejected, not ignored
     expect((await post('/api/scan', { symbols: ['SIM:DEMO'], rules: { trigger: 'sometimes' } })).status).toBe(400);
   });
+  it('screens with every exhaustion template at once, tagging each entry with its template', async () => {
+    const { EXHAUSTION_TEMPLATES } = await import('@meridian/engine');
+    const ids = EXHAUSTION_TEMPLATES.map((t) => t.id);
+    const s = await post('/api/scan', { symbols: ['SIM:DEMO', 'SIM:CHOP'], interval: '1D', lookback: 400, studies: [], templates: ids });
+    expect(s.status).toBe(200);
+    const sj = (await s.json()) as { rows: { error?: string; signals: { id: string; study: string; template?: string }[] }[] };
+    expect(sj.rows.map((r) => r.error)).toEqual([undefined, undefined]);
+    for (const r of sj.rows) for (const g of r.signals) {
+      expect(g.study).toBe('template');
+      expect(ids).toContain(g.template);
+    }
+    expect((await post('/api/scan', { symbols: ['SIM:DEMO'], templates: ['nope'] })).status).toBe(400);
+  });
   it('reruns a Signal Tester test read-only and reproducibly', async () => {
     const strategy = { exitOnOpposite: true, stop: 'level', stopPct: 5, atrMult: 2, atrLength: 14, timeStopBars: 20, takeProfitPct: 0, feesBps: 2, slippageBps: 3, entryAt: 'nextOpen', allowShort: false };
     const qs = `symbol=SIM:DEMO&interval=1D&study=td-sequential&signals=SEQ_BUY_SETUP_9,SEQ_SELL_SETUP_9&horizons=1,5,20&bars=800&strategy=${encodeURIComponent(JSON.stringify(strategy))}`;

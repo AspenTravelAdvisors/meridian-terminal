@@ -13,3 +13,21 @@ export function portfolioUniverses(accounts: Account[], txs: Transaction[]): Rec
   for (const [a, syms] of per) out[`Portfolio: ${a.name}`] = syms;
   return out;
 }
+
+/**
+ * The screener's combined universe when several are ticked (e.g. two portfolios and a watchlist): every symbol once, in
+ * the order the universes were picked, with the names of the universes each symbol came from.
+ */
+export function mergeUniverses(universes: Record<string, string[]>, keys: readonly string[]): { symbols: string[]; from: Record<string, string[]> } {
+  const from: Record<string, string[]> = {};
+  const symbols: string[] = [];
+  for (const k of keys)
+    for (const s of universes[k] ?? []) {
+      if (!from[s]) {
+        from[s] = [];
+        symbols.push(s);
+      }
+      if (!from[s].includes(k)) from[s].push(k);
+    }
+  return { symbols, from };
+}

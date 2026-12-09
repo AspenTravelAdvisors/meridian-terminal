@@ -96,7 +96,7 @@ about 3 trades in 10.
 
 ## Use and re-check it
 - **Screener → Template:** pick one of the five templates and scan a universe. Rows show only symbols where it fired within the
-  lookback (5 bars by default).
+  lookback (5 bars by default). **Run all templates** screens with all five at once and names the ones that fired.
 - **Alerts → Template:** set an alert for the current symbol or every symbol in a watchlist. It fires at the daily close on the
   bar the template turns true, and it runs on the server when you are signed in.
 - **Signal Tester → Combined rules → Load a template → "Research: …":** re-test any template on your own symbols, periods and
