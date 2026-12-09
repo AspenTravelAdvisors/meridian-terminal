@@ -1,6 +1,7 @@
 import { type StudyResult, getStudy } from '@meridian/engine';
 import type { StudyInstanceCfg } from '../state/types';
 import type { ChartHit } from './primitives';
+import { STUDY_GUIDE, type StudyGuide } from './studyGuide';
 
 /** What a chart element is, in plain words, for the hover tooltip and the tap/click card. */
 export interface Explanation {
@@ -20,6 +21,8 @@ export interface Explanation {
   items?: { text: string; dir: string }[];
   uid?: string;
   provisional?: boolean;
+  /** plain-English reading of the whole study, with what its buy and sell signals look like */
+  guide?: StudyGuide;
   color: string;
 }
 
@@ -372,6 +375,7 @@ export function explain(h: ChartHit, ctx: ExplainCtx): Explanation {
     title: out?.title ?? h.text ?? def?.shortName ?? 'Chart element',
     source: def?.name,
     about: def?.description,
+    guide: cfg ? STUDY_GUIDE[cfg.id] : undefined,
     uid: h.src,
     provisional: h.provisional,
     color: h.color,

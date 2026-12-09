@@ -112,7 +112,10 @@ Meridian: never act on a provisional 9 or 13 as if it were complete.
 ### Reading what's on the chart
 - **Hover** any count, marker, level, line, cloud, wave label or the heat strip for a one-line tooltip. **Click** (or **tap** on
   a phone) to open a card that says what the element means, its value and bar date, and the study's description, with a
-  shortcut to the study's settings. `Esc`, the ×, or clicking empty chart closes it.
+  shortcut to the study's settings. Every study's card also has an **In plain English** section: what the study is telling you
+  without jargon, and what its **buy signals** and **sell signals** look like (text in `apps/web/src/chart/studyGuide.ts`). It
+  is a reading guide, not advice; [RESEARCH.md](RESEARCH.md) has the evidence on which signals held up. `Esc`, the ×, or
+  clicking empty chart closes it.
 - Charts open with the **newest bar at the right edge**. Changing the symbol or timeframe keeps your zoom; by default it jumps
   back to the newest bar (Settings can keep your position instead). When you scroll back in history, a **»** button at the
   bottom right returns to the newest bar.

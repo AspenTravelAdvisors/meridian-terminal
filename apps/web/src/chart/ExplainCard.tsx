@@ -39,6 +39,11 @@ export function ExplainCard({ e, x, y, w, h, time, pinned, onClose, onSettings }
         left: x + 16 + width > w - 64 ? Math.max(4, x - 16 - width) : x + 16,
         ...(y > h / 2 ? { bottom: h - y + 12 } : { top: y + 12 }),
       };
+  // the plain-English guide makes the pinned card tall: keep it inside the chart and let it scroll
+  if (pinned) {
+    style.maxHeight = Math.max(160, docked ? h - 40 : y > h / 2 ? y - 16 : h - y - 16);
+    style.overflowY = 'auto';
+  }
   const value = e.value === undefined || !Number.isFinite(e.value) ? null : e.volume ? fmtVol(e.value) : fmtPrice(e.value);
 
   return (
@@ -75,6 +80,20 @@ export function ExplainCard({ e, x, y, w, h, time, pinned, onClose, onSettings }
             <ul className="mt-1.5 flex flex-col gap-0.5">
               {e.items.length ? e.items.map((it, k) => <li key={k} style={{ color: dirColor(it.dir) }}>{it.text}</li>) : <li className="text-faint">No signals fired on this bar.</li>}
             </ul>
+          )}
+          {e.guide && (
+            <section className="mt-1.5 border-t border-border pt-1.5" aria-label="What this study means">
+              <div className="text-[10px] font-semibold uppercase tracking-wide text-faint">In plain English</div>
+              <p className="mt-0.5 text-text">{e.guide.plain}</p>
+              <p className="mt-1">
+                <span className="font-semibold" style={{ color: dirColor('bull') }}>Buy signals: </span>
+                <span className="text-dim">{e.guide.buy}</span>
+              </p>
+              <p className="mt-1">
+                <span className="font-semibold" style={{ color: dirColor('bear') }}>Sell signals: </span>
+                <span className="text-dim">{e.guide.sell}</span>
+              </p>
+            </section>
           )}
           {e.about && <p className="mt-1.5 border-t border-border pt-1.5 text-faint">{e.about}</p>}
           {onSettings && (
