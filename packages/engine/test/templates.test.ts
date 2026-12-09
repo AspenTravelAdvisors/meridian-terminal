@@ -114,7 +114,8 @@ describe('exhaustion templates', () => {
       }
     }
     expect(fired).toBe([...full].filter((i) => i >= 400).length);
-  });
+    // ~2,600 full alert evaluations: about 5 s alone, more when the whole suite runs in parallel
+  }, 30_000);
 
   it('a weekly-reading rules alert uses the higher-timeframe bars it is given', () => {
     const t = templateById('sell-weekly-seq13-daily-combo13')!;
