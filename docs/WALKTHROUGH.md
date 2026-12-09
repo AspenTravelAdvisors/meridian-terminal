@@ -804,6 +804,13 @@ signal(crossover(fast, slow), { id: 'RIBBON_UP', dir: 'bull', text: '▲' })
 - **Transactions:** buys, sells, dividends, cash in and out, fees and splits, entered by hand or **imported**. CSV presets
   detect Schwab, Fidelity, IBKR (Flex), Robinhood and Meridian exports; anything else can be mapped column by column.
   Duplicates are detected on re-import. **Load sample portfolio** gives you something to explore.
+- **From screenshot:** *Portfolio → From screenshot.* Choose, paste (Ctrl/⌘+V) or drop a screenshot of your broker's
+  holdings page. The AI reads symbol, shares, cost and (if shown) buy date into a table beside the image; fix or remove rows,
+  then **Create portfolio** (a new account) or add them to an existing one. Each position arrives as a transfer-in lot at its
+  cost per share, so no cash is spent; a cash line becomes a deposit. **Buy dates are optional:** lots without one open on
+  the *Date for unknown buy dates* (default today, or the date on the screenshot), so holding periods and returns before
+  that day are unknown. Where the screenshot shows no cost, the price on it is used until you type the real cost. Needs
+  `ANTHROPIC_API_KEY` on the server; **Enter by hand** uses the same table without a screenshot.
 - **Holdings:** quantity, cost, last price, value, unrealized and day P&L, weight, and each position's **DeMark-style status on
   D / W / M**. That last column is the bridge between your holdings and the charts.
 - **Performance:** time-weighted return (TWR) and money-weighted return (XIRR), max drawdown, volatility, Sharpe, Sortino,

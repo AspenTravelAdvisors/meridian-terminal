@@ -36,6 +36,7 @@ import { fmtMoney, fmtNum, fmtPct, fmtPrice } from '../lib/format';
 import { formAccount } from '../lib/txAccount';
 import { uid, usePortfolio, useUi, useWorkspace } from '../state/store';
 import { fetchMatrix, useActive, useQuotes } from './hooks';
+import { ScreenshotImport } from './PortfolioScreenshot';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -61,7 +62,8 @@ export function PortfolioPanel() {
           { id: 'tx', label: 'Transactions' },
           { id: 'perf', label: 'Performance' },
           { id: 'income', label: 'Income' },
-          { id: 'import', label: 'Import' },
+          { id: 'screenshot', label: 'From screenshot' },
+          { id: 'import', label: 'Import CSV' },
           { id: 'sizing', label: 'Position sizing' },
           { id: 'accounts', label: 'Accounts' },
         ]}
@@ -74,9 +76,16 @@ export function PortfolioPanel() {
             ))}
           </select>
           {empty && (
-            <button className="btn h-6" onClick={() => usePortfolio.getState().loadSample()}>
-              Load sample portfolio
-            </button>
+            <>
+              {tab !== 'screenshot' && (
+                <button className="btn h-6" onClick={() => setTab('screenshot')}>
+                  Create from screenshot
+                </button>
+              )}
+              <button className="btn h-6" onClick={() => usePortfolio.getState().loadSample()}>
+                Load sample portfolio
+              </button>
+            </>
           )}
           <span className="ml-auto text-[10px] text-faint">Stored locally in this browser · analysis, not advice</span>
         </div>
@@ -84,6 +93,9 @@ export function PortfolioPanel() {
         <TabPanel value="tx"><Transactions L={L} /></TabPanel>
         <TabPanel value="perf"><Performance L={L} /></TabPanel>
         <TabPanel value="income"><Income L={L} /></TabPanel>
+        <TabPanel value="screenshot">
+          <ScreenshotImport onCreated={(id) => { L.setAcct(id); setTab('holdings'); }} />
+        </TabPanel>
         <TabPanel value="import"><ImportWizard /></TabPanel>
         <TabPanel value="sizing"><Sizing L={L} /></TabPanel>
         <TabPanel value="accounts"><Accounts /></TabPanel>
@@ -102,7 +114,7 @@ function Holdings({ L }: { L: LT }) {
   const rs = realizedSummary(L.ledger);
   const tags = usePortfolio((s) => s.tags);
   const alloc = allocation(v.rows, (r) => tags[r.symbol]?.assetClass ?? CURATED.find((c) => c.symbol === r.symbol)?.type ?? 'other');
-  if (!L.ledger.positions.length) return <Empty title="No open positions">Add transactions, import a broker CSV, or load the sample portfolio.</Empty>;
+  if (!L.ledger.positions.length) return <Empty title="No open positions">Add transactions, create one from a screenshot of your holdings, import a broker CSV, or load the sample portfolio.</Empty>;
   const open = (symbol: string, iv?: '1D' | '1W' | '1M') => {
     const ws = useWorkspace.getState();
     ws.setSymbol(ws.activePaneId, symbol);

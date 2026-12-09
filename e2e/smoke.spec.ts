@@ -209,3 +209,57 @@ test('solo: tapping a study name highlights it, shows labelled controls, and Esc
   await expect(seq).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.legend-row[data-solo]')).toHaveCount(0);
 });
+
+test('creates a portfolio from a holdings screenshot (reader mocked), with buy dates optional', async ({ page }) => {
+  const errs = errors(page);
+  let sent: { mediaType?: string; image?: string } = {};
+  await page.route('**/api/holdings/extract', async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill({
+      json: {
+        broker: 'Example Broker',
+        asOf: '2026-12-01',
+        cash: 2500,
+        notes: null,
+        holdings: [
+          { symbol: 'AAPL', name: 'Apple Inc', qty: 25, avgCost: 150.4, costBasis: null, price: 230, marketValue: 5750, buyDate: null },
+          { symbol: 'MSFT', name: null, qty: 10, avgCost: null, costBasis: 3800, price: 410, marketValue: 4100, buyDate: '2023-05-02' },
+          { symbol: 'VTI', name: null, qty: 40, avgCost: null, costBasis: null, price: 290, marketValue: null, buyDate: null },
+        ],
+      },
+    });
+  });
+  // a real PNG made by the browser, so the client-side downscaling path runs
+  const b64 = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 600;
+    c.height = 300;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, 600, 300);
+    g.fillStyle = '#000';
+    g.font = '20px sans-serif';
+    g.fillText('AAPL 25 150.40', 20, 60);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+
+  await page.locator('.dv-tab', { hasText: 'Portfolio' }).click();
+  await page.getByRole('tab', { name: 'From screenshot' }).click();
+  await page.locator('input[type=file][accept^="image/"]').setInputFiles({ name: 'holdings.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') });
+
+  await expect(page.getByRole('textbox', { name: 'Symbol' })).toHaveCount(3);
+  expect(sent.mediaType).toBe('image/png');
+  expect(sent.image?.length).toBeGreaterThan(100);
+  await expect(page.getByLabel('Portfolio name')).toHaveValue('Example Broker portfolio');
+  await expect(page.getByLabel('MSFT cost per share')).toHaveValue('380');
+  await expect(page.getByLabel('AAPL buy date')).toHaveValue('');
+  await page.getByRole('button', { name: 'Remove VTI' }).click();
+
+  await page.getByRole('button', { name: 'Create portfolio (2)' }).click();
+  await expect(page.getByText('Created portfolio 2 positions')).toBeVisible();
+  await expect(page.getByLabel('Account filter')).toHaveValue(/.+/);
+  await expect(page.getByLabel('Account filter').locator('option:checked')).toHaveText('Example Broker portfolio');
+  await expect(page.getByRole('cell', { name: 'AAPL', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'MSFT', exact: true }).first()).toBeVisible();
+  expect(errs).toEqual([]);
+});

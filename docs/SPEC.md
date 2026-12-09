@@ -87,7 +87,7 @@ Full rules for DeMark studies and Ichimoku are in `docs/INDICATORS.md`.
 
 ## 6. Portfolio module (`packages/portfolio`, bottom dock)
 - Accounts → positions → **tax lots** (FIFO / LIFO / HIFO / specific-ID), transactions (buy, sell, dividend, split, transfer, fee, cash).
-- Import: broker CSV mappers (Schwab, Fidelity, IBKR, Robinhood) plus generic CSV with a column-mapping wizard; dedupe on import.
+- Import: broker CSV mappers (Schwab, Fidelity, IBKR, Robinhood) plus generic CSV with a column-mapping wizard; dedupe on import. **From screenshot:** a picture of a broker's holdings page is read by the AI and, after review, becomes a portfolio (buy dates optional).
 - Metrics: market value, cost basis, unrealized/realized P&L (short/long-term), day change, allocation by asset class/sector/account, **TWR and MWR (XIRR)**, benchmark comparison, max drawdown, volatility, Sharpe, Sortino, beta, correlation matrix, 95% historical VaR.
 - **Killer column — "DeMark Status":** each holding shows, for the user's chosen timeframes (default D/W/M), compact chips like `B-Setup 7`, `S-CD 12`, `Combo 13 ✓`, `TDST ↓ broken`, `D-Wave 5`. Clicking a chip opens the chart at that bar.
 - Position sizing helper: risk-per-trade vs. the nearest TD Risk Level or TDST → share count.

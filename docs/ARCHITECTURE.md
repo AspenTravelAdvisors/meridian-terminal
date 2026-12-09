@@ -77,7 +77,7 @@ the MTF matrix, the tester and background alerts all accept one without changes 
 
 - `handle(req, env, fetcher)` routes web-standard `Request`s, so the same code runs as a Vercel Node function, under
   `scripts/serve.mjs` and inside the Vite dev server.
-- Routes: `GET /api/bars|search|quotes|positioning|news|health|tester`, `POST /api/scan|matrix|analyst|notify`; accounts under
+- Routes: `GET /api/bars|search|quotes|positioning|news|health|tester`, `POST /api/scan|matrix|analyst|holdings/extract|notify`; accounts under
   `/api/account/*`, `GET|POST /api/sync`, `/api/push/*`, `GET /api/alerts/activity` and `GET|POST /api/cron/alerts`. Inputs are
   validated with Zod. The server rate-limits per client and sets CDN cache headers on market data.
 - `analyst` streams Claude output (`@anthropic-ai/sdk`, adaptive thinking, server-side refusal fallback), with
@@ -86,6 +86,11 @@ the MTF matrix, the tester and background alerts all accept one without changes 
   is held across panel switches and reloads until a new one starts. Saved briefings live in `useAnalystLibrary`
   (`meridian.analyst`, synced; merged by id, newer edit wins). Search, key-level filtering and level-alert updates are
   pure functions in `apps/web/src/lib/analyst.ts`.
+- `holdings/extract` reads one screenshot of a broker's holdings page with Claude vision and structured output (JSON
+  schema; adaptive thinking; server-side refusal fallback) and returns the rows; nothing is stored. It needs
+  `ANTHROPIC_API_KEY` (503 without it). The client downscales the image to stay under Vercel's 4.5 MB body limit, shows the
+  rows for review beside the image, and turns them into one `transfer_in` lot per position with
+  `holdingsToTransactions` (`packages/portfolio/src/holdings.ts`); a missing buy date opens the lot on a chosen as-of date.
 - `notify` relays alert webhooks and email. Webhook URLs must be public HTTPS; private, loopback and link-local addresses
   are refused (SSRF guard).
 - **Database** (`src/db`): a Drizzle schema plus matching idempotent DDL, run on cold start. With `DATABASE_URL` it uses

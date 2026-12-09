@@ -12,6 +12,11 @@
   dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
+- **Create a portfolio from a screenshot of your holdings** (*Portfolio → From screenshot*, or *Create from screenshot*
+  on an empty portfolio). Claude vision reads the positions table (`POST /api/holdings/extract`, needs
+  `ANTHROPIC_API_KEY`); you review and edit the rows next to the image, then create a new account or add to an existing one.
+  Buy dates are optional: undated lots open on a chosen as-of date. Missing cost falls back to the price on the screenshot.
+  The *Import* tab is now *Import CSV*.
 - **Cycle Composite study and Cycle Finder panel (FSC style).** The composite draws chosen cycle lengths (or the strongest
   distinct genuine ones) as one magenta curve on its own scale across the price chart and past the last bar, with dated
   cycle lows and highs. With *Test bars* set it fits without the last bars, projects through them and reports the test
