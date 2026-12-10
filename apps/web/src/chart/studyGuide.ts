@@ -143,7 +143,7 @@ export const STUDY_GUIDE: Record<string, StudyGuide> = {
   },
   'meridian-window': {
     plain:
-      'Shows WHEN a 9 or 13 could complete: the earliest possible bar and an estimate at the count’s own pace, drawn as marks past the last bar.',
+      'Shows WHEN a 9 or 13 could complete: the earliest possible bar and an estimate at the count’s own pace, drawn as marks past the last bar. The tick on each mark is where price must be on that day for it to trigger (a hollow dot means at least that far).',
     buy: 'A buy 13 window is near: a possible end of the decline is a few bars away, so start watching for the 13 and a trigger.',
     sell: 'A sell 13 window is near: a possible end of the rally is a few bars away, so consider protecting gains.',
   },

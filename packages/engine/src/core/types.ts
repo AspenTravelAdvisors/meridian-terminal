@@ -250,11 +250,23 @@ export interface Geometry {
   /** volume profiles (per session or a fixed range) drawn as horizontal histograms */
   profiles?: VolumeProfile[];
   /** time markers that may lie in the future (index > last bar) */
-  timeMarks?: { i: number; label: string; color?: Color; group?: string }[];
+  timeMarks?: { i: number; label: string; color?: Color; group?: string; levels?: TriggerLevel[] }[];
   /** forecast fans drawn past the last bar */
   fans?: Fan[];
   /** illustrative candles past the last bar */
   ghosts?: GhostBar[];
+}
+
+/**
+ * A price the bar on a time mark must reach for the projected event to trigger (Exhaustion Window): `on op p`, e.g. the
+ * close at or below 98.4. `exact`: the rule's own reference is a bar that has already closed, so this is the level.
+ * Otherwise it is a bound carried through the bars still to come, and the real level can only be further away.
+ */
+export interface TriggerLevel {
+  p: number;
+  on: 'close' | 'low' | 'high';
+  op: '<' | '≤' | '>' | '≥';
+  exact: boolean;
 }
 
 export interface VolumeProfile {

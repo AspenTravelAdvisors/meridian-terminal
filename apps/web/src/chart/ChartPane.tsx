@@ -251,6 +251,7 @@ function ChartSurface(p: SurfaceProps) {
     dr.bg = theme.bg;
     dr.text = getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#d6dee7';
     levels.textColor = theme.text;
+    levels.labelBg = theme.bg;
     levels.clearance = (i, pos) => markers.depth(i, pos);
     series.attachPrimitive(levels);
     series.attachPrimitive(markers);
@@ -460,6 +461,8 @@ function ChartSurface(p: SurfaceProps) {
       if (prims.current) {
         prims.current.markers.bg = t.bg;
         prims.current.drawings.bg = t.bg;
+        prims.current.levels.labelBg = t.bg;
+        prims.current.levels.update();
       }
     });
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

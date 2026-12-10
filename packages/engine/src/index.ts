@@ -34,7 +34,7 @@ export * from './signals/matrix';
 export * from './signals/scan';
 export * from './signals/alerts';
 export * from './script/dsl';
-export { exhaustionZone, exhaustionWindow, bestBand, countdownEta } from './studies/exhaustion';
+export { exhaustionZone, exhaustionWindow, bestBand, countdownEta, setupTriggerLevels, seqTriggerLevels, comboTriggerLevels, type CountdownSnap } from './studies/exhaustion';
 export { cycles, cyclesSchema, type CyclesCfg, type CycleFit, type CycleScan, scanCycles, hpTrend, hpLambda, bartelsScore } from './studies/cycles';
 export {
   cycleComposite,

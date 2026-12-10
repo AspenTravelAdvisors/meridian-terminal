@@ -302,6 +302,19 @@ Chikou  = C                            plotted displacement bars BACK
   and an estimate at its observed rate (counts so far ÷ bars since it started, floored at `minRate`). A pending final bar is
   at least one bar away. Signal `WINDOW_*_NEAR` when the earliest 13 is `nearBars` away or less. Projections can be voided by
   cancellation or recycling.
+  - *Trigger levels.* Each mark carries the price its bar j must reach for the count to complete on j (buy side below; the
+    sell side is the mirror). **Exact** when the rule's reference bar has closed; otherwise a **bound** carried back through
+    bars still to come, so the real level can only be further away. A low test is dropped when the close test implies it.
+    - Setup 9: close < close of bar j − 4. If that bar is still to come it is a setup bar too, so step back 4 at a time to the
+      last closed bar.
+    - Sequential 13: close ≤ low of bar j − 2 (aggressive mode: low ≤). On the earliest mark (and when earliest = estimate)
+      every bar from here counts, so a reference still to come steps back 2 at a time (low ≤ close ≤ low two bars before).
+      On an estimate mark only a closed reference gives a level. Once countdown bar 8 has closed, also the bar-13 qualifier
+      against its close (low, or close, per `cd13Qualifier`).
+    - Combo 13: countdown closes only fall, so the latest one (C) bounds the 13 on any path, exact at count 12. Version 2
+      with `closeVsLow2`: low ≤ countdown-12's close, and close ≤ low of bar j − 2 (closed reference, or on the earliest mark
+      a chain through countdown bars, each closing below C). Strict / `closeOnly`: close < countdown-12's close; strict
+      adds close ≤ low of bar j − 2, and, one bar out, low < the last bar's low and close < its close.
 - **Forward Cone (what next):** the range of outcomes over the next `horizon` bars (default 21; presets 8 / 13 / 21 / 34),
   read from what followed past bars in the same state. It fits nothing and extrapolates nothing.
   - *State.* Each bar gets a **phase** from Sequential: per side, rank 5 = countdown 13 completed within `reactionBars`,

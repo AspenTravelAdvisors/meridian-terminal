@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Bar, bestBand, computeStudy, countdownEta, defaultsOf, exhaustionWindow, exhaustionZone, ichimoku, resolveConfig, sequential } from '../src';
+import { type Bar, bestBand, comboSchema, comboTriggerLevels, computeStudy, countdownEta, defaultsOf, exhaustionWindow, exhaustionZone, ichimoku, resolveConfig, type SeriesCtx, seqTriggerLevels, sequential, sequentialSchema, setupTriggerLevels } from '../src';
 import { barsFromCloses, randomWalk } from './helpers';
 
 /**
@@ -127,14 +127,36 @@ describe('Exhaustion Window — hand-computed fixture', () => {
     ]);
   });
 
-  it('draws future time marks at the projected bars, from the last bar', () => {
+  it('draws future time marks at the projected bars, from the last bar, with the price each needs to trigger', () => {
+    // Bar 16 (low 9.0, close 9.5). Seq 13 on bar 28 needs a close ≤ the low of bar 26, itself a countdown bar
+    // (close ≤ low of bar 24 …), so the chain reaches bar 16's low: a bound. Combo 13 on bar 20 is version 2's last bar:
+    // its low ≤ countdown-12's close, below countdown-9's 9.5; and its close ≤ the low of bar 18, a relaxed countdown bar
+    // that closes below 9.5: close < 9.5 implies the low test.
     const { result } = statusAt(exhaustionWindow, {}, bars, 16);
     expect(result.geometry.timeMarks).toEqual([
-      { i: 28, label: 'B13', color: 'bull' },
-      { i: 20, label: 'Combo B13', color: 'bullAlt' },
+      { i: 28, label: 'B13', color: 'bull', levels: [{ p: 9, on: 'close', op: '≤', exact: false }] },
+      { i: 20, label: 'Combo B13', color: 'bullAlt', levels: [{ p: 9.5, on: 'close', op: '<', exact: false }] },
     ]);
-    // bar 12: only the setup 9
-    expect(statusAt(exhaustionWindow, {}, bars, 12).result.geometry.timeMarks).toEqual([{ i: 16, label: 'B9', color: 'bull' }]);
+    // bar 12: only the setup 9, on bar 16: its close must beat bar 12's close (11.5), which has closed
+    expect(statusAt(exhaustionWindow, {}, bars, 12).result.geometry.timeMarks).toEqual([{ i: 16, label: 'B9', color: 'bull', levels: [{ p: 11.5, on: 'close', op: '<', exact: true }] }]);
+  });
+
+  it('a setup 9 more than 4 bars out chains back 4 bars at a time', () => {
+    // bar 9 (setup 2): the 9 on bar 16 must close below bar 12, a setup bar below bar 8's close (13.5)
+    expect(statusAt(exhaustionWindow, {}, bars, 9).result.geometry.timeMarks).toEqual([{ i: 16, label: 'B9', color: 'bull', levels: [{ p: 13.5, on: 'close', op: '<', exact: false }] }]);
+  });
+
+  it('two bars from the 13 the level is exact; it implies the bar-13 qualifier here', () => {
+    // bar 26: Seq count 11 → 13 on bar 28 needs close ≤ low of bar 26 (4.5 − 0.5 = 4); CD8 (bar 23) closed at 6
+    const marks = statusAt(exhaustionWindow, {}, bars, 26).result.geometry.timeMarks;
+    expect(marks).toEqual([{ i: 28, label: 'B13', color: 'bull', levels: [{ p: 4, on: 'close', op: '≤', exact: true }] }]);
+  });
+
+  it('the levels hold on the bars where the counts actually complete', () => {
+    // bar 28 closes at 3.5 ≤ 9; bar 20 closes at 7.5 < 9.5; bar 16 closes at 9.5 < 11.5 and < 13.5
+    expect(bars[28].c).toBeLessThanOrEqual(9);
+    expect(bars[20].c).toBeLessThan(9.5);
+    expect(bars[16].c).toBeLessThan(11.5);
   });
 
   it('mirrors on the sell side', () => {
@@ -146,11 +168,86 @@ describe('Exhaustion Window — hand-computed fixture', () => {
       ['WINDOW_SELL_NEAR', 25],
     ]);
     expect(statusAt(exhaustionWindow, {}, barsFromCloses(mirror(decline())), 16).result.geometry.timeMarks).toEqual([
-      { i: 28, label: 'S13', color: 'bear' },
-      { i: 20, label: 'Combo S13', color: 'bearAlt' },
+      { i: 28, label: 'S13', color: 'bear', levels: [{ p: 21, on: 'close', op: '≥', exact: false }] },
+      { i: 20, label: 'Combo S13', color: 'bearAlt', levels: [{ p: 20.5, on: 'close', op: '>', exact: false }] },
     ]);
   });
 });
+
+describe('Exhaustion Window — trigger levels', () => {
+  // decline(): from bar 6 every bar closes 0.5 lower and its low is 0.5 under the close (bar 19: close 8, low 7.5)
+  const x = ctxOf(barsFromCloses(decline()));
+  const seqCfg = sequentialSchema.parse({});
+  const comboCfg = comboSchema.parse({});
+
+  it('Sequential estimate mark: no close level while the reference bar is to come, only the CD8 qualifier', () => {
+    expect(seqTriggerLevels(seqCfg, x, 1, 20, 5, { count: 9, cd8: 7, lastClose: NaN }, false)).toEqual([{ p: 7, on: 'low', op: '≤', exact: true }]);
+    // before countdown bar 8 nothing is known yet
+    expect(seqTriggerLevels(seqCfg, x, 1, 20, 5, { count: 5, cd8: NaN, lastClose: NaN }, false)).toEqual([]);
+    // the earliest mark chains instead: bar 25 → 23 → 21 → bar 19's low
+    expect(seqTriggerLevels(seqCfg, x, 1, 20, 5, { count: 5, cd8: NaN, lastClose: NaN }, true)).toEqual([{ p: 7.5, on: 'close', op: '≤', exact: false }]);
+  });
+
+  it('Sequential: a close qualifier merges with the close test (the tighter wins)', () => {
+    const cfg = sequentialSchema.parse({ cd13Qualifier: 'close_vs_cd8_close' });
+    expect(seqTriggerLevels(cfg, x, 1, 20, 1, { count: 12, cd8: 6, lastClose: NaN }, true)).toEqual([{ p: 6, on: 'close', op: '≤', exact: true }]);
+    expect(seqTriggerLevels(sequentialSchema.parse({ cd13Qualifier: 'none' }), x, 1, 20, 1, { count: 12, cd8: 6, lastClose: NaN }, true)).toEqual([{ p: 7.5, on: 'close', op: '≤', exact: true }]);
+  });
+
+  it('Combo v2 at count 12: close ≤ the low two bars back and low ≤ the last countdown close, both exact', () => {
+    expect(comboTriggerLevels(comboCfg, x, 1, 20, 1, { count: 12, cd8: NaN, lastClose: 5 }, true)).toEqual([
+      { p: 7.5, on: 'close', op: '≤', exact: true },
+      { p: 5, on: 'low', op: '≤', exact: true },
+    ]);
+  });
+
+  it('Combo strict: rules 1–4 against closed bars; a tie between ≤ and < keeps the strict test', () => {
+    const strict = comboSchema.parse({ comboVersion: 'strict' });
+    // close < 8 (CD12), ≤ 7.5 (low of bar 19), < 7.5 (close of bar 20); low < 7.0 (low of bar 20)
+    expect(comboTriggerLevels(strict, x, 1, 20, 1, { count: 12, cd8: NaN, lastClose: 8 }, true)).toEqual([
+      { p: 7.5, on: 'close', op: '<', exact: true },
+      { p: 7, on: 'low', op: '<', exact: true },
+    ]);
+  });
+
+  it('Combo estimate mark: the falling countdown closes still bound the 13', () => {
+    expect(comboTriggerLevels(comboCfg, x, 1, 20, 6, { count: 9, cd8: NaN, lastClose: 8 }, false)).toEqual([{ p: 8, on: 'low', op: '<', exact: false }]);
+  });
+
+  it('sell side: mirrored prices and operators', () => {
+    const m = ctxOf(barsFromCloses(mirror(decline())));
+    expect(setupTriggerLevels(m, -1, 12, 4, 4)).toEqual([{ p: 18.5, on: 'close', op: '>', exact: true }]);
+    expect(seqTriggerLevels(seqCfg, m, -1, 20, 5, { count: 9, cd8: -23, lastClose: NaN }, false)).toEqual([{ p: 23, on: 'high', op: '≥', exact: true }]);
+  });
+
+  it('property: on random walks every level holds on the bar where the projected setup 9 completes', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const bars = randomWalk(260, seed);
+      const nines = new Set(computeStudy(sequential, resolveConfig(sequential, {}), bars).signals.filter((s) => s.id.endsWith('_SETUP_9')).map((s) => `${s.dir}:${s.i}`));
+      let checked = 0;
+      for (let i = 20; i < bars.length - 9; i++) {
+        const marks = computeStudy(exhaustionWindow, defaultsOf(exhaustionWindow), bars.slice(0, i + 1)).geometry.timeMarks ?? [];
+        for (const mk of marks) {
+          if (!mk.label.endsWith('9')) continue;
+          const dir = mk.label.startsWith('B') ? 'bull' : 'bear';
+          if (!nines.has(`${dir}:${mk.i}`)) continue;
+          for (const lv of mk.levels ?? []) {
+            const v = lv.on === 'close' ? bars[mk.i].c : lv.on === 'low' ? bars[mk.i].l : bars[mk.i].h;
+            const ok = lv.op === '<' ? v < lv.p : lv.op === '≤' ? v <= lv.p : lv.op === '>' ? v > lv.p : v >= lv.p;
+            expect(ok, `seed ${seed} bar ${i} ${mk.label}@${mk.i}: ${lv.on} ${v} ${lv.op} ${lv.p}`).toBe(true);
+            checked++;
+          }
+        }
+      }
+      expect(checked).toBeGreaterThan(0);
+    }
+  });
+});
+
+function ctxOf(bars: Bar[]): SeriesCtx {
+  const col = (k: 'o' | 'h' | 'l' | 'c' | 'v') => Float64Array.from(bars, (b) => b[k]);
+  return { len: bars.length, t: Float64Array.from(bars, (b) => b.t), o: col('o'), h: col('h'), l: col('l'), c: col('c'), v: col('v') } as unknown as SeriesCtx;
+}
 
 describe('Exhaustion Zone — hand-computed fixture', () => {
   const bars = barsFromCloses(decline());

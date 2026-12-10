@@ -442,7 +442,8 @@ export function explain(h: ChartHit, ctx: ExplainCtx): Explanation {
   if (h.kind === 'time' && cfg.id === 'meridian-window')
     return {
       ...base,
-      value: undefined,
+      value: h.value,
+      detail: h.tip,
       title: `Projected ${h.text}`,
       meaning: h.text?.endsWith('earliest')
         ? 'The soonest bar this count can complete, if every bar from here qualifies. It cannot come sooner.'

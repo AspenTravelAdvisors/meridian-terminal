@@ -1,4 +1,4 @@
-import type { VolumeProfile } from '@meridian/engine';
+import type { TriggerLevel, VolumeProfile } from '@meridian/engine';
 import type { AutoscaleInfo, Coordinate, IChartApi, IPrimitivePaneRenderer, ISeriesApi, ISeriesPrimitive, ISeriesPrimitiveAxisView, Logical, PrimitiveHoveredItem, SeriesAttachedParameter, SeriesType, Time } from 'lightweight-charts';
 
 type CanvasRenderingTarget2D = Parameters<IPrimitivePaneRenderer['draw']>[0];
@@ -32,6 +32,16 @@ export interface ChartHit {
   provisional?: boolean;
 }
 type Scored = { hit: ChartHit; prio: number; dist: number };
+
+const LEVEL_ON = { close: 'C', low: 'L', high: 'H' } as const;
+/** a trigger level as drawn beside its tick: "C ≤ 98.40" */
+export const levelText = (lv: TriggerLevel, fmt: (v: number) => string) => `${LEVEL_ON[lv.on]} ${lv.op} ${fmt(lv.p)}`;
+/** a trigger level in words, for the explain card */
+export function levelTip(lv: TriggerLevel, fmt: (v: number) => string) {
+  const op = { '<': 'below', '≤': 'at or below', '>': 'above', '≥': 'at or above' }[lv.op];
+  const how = lv.exact ? 'set by bars that have closed' : 'at least this far; the exact level depends on bars still to come';
+  return `Needs the ${lv.on} ${op} ${fmt(lv.p)} (${how})`;
+}
 /** a pivot is a peak when it is at or above both neighbours on its path (its label then goes above the bar) */
 const isPeak = (pts: PivotPath['points'], k: number) => {
   const p = pts[k].price;
@@ -581,7 +591,7 @@ export class LevelsPrimitive extends BasePrimitive {
   paths: PivotPath[] = [];
   /** label rows the marker layer stacks above/below a bar; pivot labels are pushed past them */
   clearance: (i: number, pos: 'above' | 'below') => number = () => 0;
-  timeMarks: { i: number; label: string; color: string; src?: string }[] = [];
+  timeMarks: { i: number; label: string; color: string; src?: string; levels?: TriggerLevel[] }[] = [];
   profiles: (VolumeProfile & { color: string; upColor: string })[] = [];
   vrvp: (VolumeProfile & { color: string; upColor: string }) | null = null;
   clouds: CloudData[] = [];
@@ -591,6 +601,8 @@ export class LevelsPrimitive extends BasePrimitive {
   ghosts: GhostCandle[] = [];
   ghostColors = { up: '#22c55e', down: '#f43f5e' };
   textColor = '#8b9aab';
+  /** chart background, behind trigger-level labels */
+  labelBg = '#0d0e10';
   /** index of the newest bar: labelled runs reaching it (active TDST and risk levels) get a price-scale tag */
   last = -1;
   protected override zOrder = 'normal' as const;
@@ -984,7 +996,50 @@ export class LevelsPrimitive extends BasePrimitive {
       ctx.textAlign = 'center';
       ctx.fillText(m.label, lx, h - 16 - row * 12);
     }
+    // trigger levels on the marks: a tick and dot where price must be on that bar (hollow = a bound that tightens as bars close)
+    const boxes: { x0: number; x1: number; y: number }[] = [];
+    for (const { m, x } of placed) {
+      for (const lv of m.levels ?? []) {
+        const y = this.y(lv.p);
+        if (y === null || y < 0 || y > h) continue;
+        ctx.strokeStyle = m.color;
+        ctx.fillStyle = m.color;
+        const cx = x + 0.5;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 7, y);
+        ctx.lineTo(cx - 3, y);
+        ctx.moveTo(cx + 3, y);
+        ctx.lineTo(cx + 7, y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, y, 3, 0, Math.PI * 2);
+        ctx.lineWidth = 1.5;
+        if (lv.exact) ctx.fill();
+        else ctx.stroke();
+        ctx.lineWidth = 1;
+        // the price beside the tick, on a backing so it reads over clouds and lines; labels of nearby marks step down
+        // a row instead of overprinting (the dot stays at the price)
+        const text = levelText(lv, this.fmt);
+        const tw = ctx.measureText(text).width;
+        const x0 = x + 10 + tw + 2 <= w ? x + 10 : x - 9 - tw;
+        let ty = y;
+        for (let k = 0; k < 6 && boxes.some((b) => b.x0 < x0 + tw + 2 && x0 - 2 < b.x1 && Math.abs(b.y - ty) < 12); k++) ty += 12;
+        boxes.push({ x0: x0 - 2, x1: x0 + tw + 2, y: ty });
+        ctx.fillStyle = this.labelBg;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(x0 - 2, ty - 6.5, tw + 4, 13);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = m.color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x0, ty);
+        ctx.textBaseline = 'alphabetic';
+      }
+    }
   }
+
+  private fmt = (v: number) => this.series?.priceFormatter().format(v) ?? v.toFixed(2);
 
   /** baseline of a pivot label: past the bar's stacked counts/markers (12px rows), with a gap even when there are none */
   private pivotLabelY(i: number, y: number, peak: boolean, fs = PIVOT_FONT): number {
@@ -1059,8 +1114,16 @@ export class LevelsPrimitive extends BasePrimitive {
     for (const m of this.timeMarks) {
       const mx = this.x(m.i);
       if (mx === null) continue;
+      const tip = m.levels?.length ? m.levels.map((lv) => levelTip(lv, this.fmt)).join('\n') : undefined;
+      // a trigger level's dot first: it names its own price
+      for (const lv of m.levels ?? []) {
+        const ly = this.y(lv.p);
+        if (ly === null) continue;
+        const d = Math.hypot(x - mx, y - ly);
+        if (d <= 7) best = better(best, { hit: { kind: 'time', src: m.src, i: m.i, text: m.label, tip: levelTip(lv, this.fmt), value: lv.p, color: m.color }, prio: 2, dist: d });
+      }
       const d = Math.abs(x - mx);
-      if (d <= 4) best = better(best, { hit: { kind: 'time', src: m.src, i: m.i, text: m.label, color: m.color }, prio: 1, dist: d });
+      if (d <= 4) best = better(best, { hit: { kind: 'time', src: m.src, i: m.i, text: m.label, tip, color: m.color }, prio: 1, dist: d });
     }
     if (!best) {
       // inside a fan's widest band: the range at that step

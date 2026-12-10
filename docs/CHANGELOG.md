@@ -12,6 +12,11 @@
   dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
+- **Trigger prices on the Exhaustion Window marks.** Each projected line past the last bar (B9/S9, B13/S13 earliest and
+  est., Combo 13) now carries a tick at the price its bar must reach for the count to complete there, labelled with the
+  test (`C < 36.46`, `L ≤ 35.79`). A filled dot is the exact level, set by bars that have closed; a hollow dot is a bound
+  carried through bars still to come, and the real level can only be further away. Hover a dot for the rule in words.
+  Exact rules in INDICATORS §8.
 - **Screener: Run all templates, and several universes at once.** *Run all templates* scans with all five exhaustion
   templates in one pass (one bar fetch per symbol) and names the templates that fired on each row, with a per-template
   count. The *Template* menu has the same as **All templates**. *Universes* is now a checklist: tick several portfolios,

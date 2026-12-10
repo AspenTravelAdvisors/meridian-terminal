@@ -2,11 +2,12 @@ import { z } from 'zod';
 import { sinkWriter } from '../core/mtf';
 import { defineStudy, int, num } from '../core/params';
 import { emaPush, rmaInit } from '../core/rolling';
-import type { Geometry, StudyStatus, Writer } from '../core/types';
-import { combo, comboSchema, newComboState } from './demark/combo';
+import type { Geometry, SeriesCtx, StudyStatus, TriggerLevel, Writer } from '../core/types';
+import { combo, type ComboCfg, comboSchema, newComboState } from './demark/combo';
+import { mC, mL, type Sg } from './demark/common';
 import { tdLines } from './demark/lines';
 import { propulsion } from './demark/propulsion';
-import { newSequentialState, sequential, sequentialSchema } from './demark/sequential';
+import { newSequentialState, sequential, type SequentialCfg, sequentialSchema } from './demark/sequential';
 import { ichimoku } from './ichimoku';
 import { tr } from './std/common';
 
@@ -312,6 +313,121 @@ export function countdownEta(count: number, startI: number, i: number, n: number
   return [left, Math.max(left, Math.ceil(left / rate - 1e-9))];
 }
 
+// Trigger levels: the price a bar on a projected mark must reach. Worked in mirrored prices (s × price; the sell side is the
+// buy side upside down), so every test reads "at or below".
+
+/** A candidate requirement in mirrored prices: `on` must be ≤ m (< m when strict). */
+interface Req {
+  m: number;
+  on: 'close' | 'low';
+  strict: boolean;
+  exact: boolean;
+}
+
+/** The tighter of two requirements on the same price: the lower level, strict on a tie. */
+const tighter = (a: Req | null, b: Req): Req => (!a || b.m < a.m || (b.m === a.m && b.strict && !a.strict) ? b : a);
+
+/**
+ * Requirements → at most two levels in real prices: the close test, and a low (sell: high) test only when the close test
+ * does not already imply it (a low is never above the close).
+ */
+function toLevels(reqs: readonly Req[], s: Sg): TriggerLevel[] {
+  let close: Req | null = null;
+  let low: Req | null = null;
+  for (const r of reqs) {
+    if (!Number.isFinite(r.m)) continue;
+    if (r.on === 'close') close = tighter(close, r);
+    else low = tighter(low, r);
+  }
+  if (close && low && (close.m < low.m || (close.m === low.m && (close.strict || !low.strict)))) low = null;
+  const out: TriggerLevel[] = [];
+  for (const r of [close, low]) {
+    if (!r) continue;
+    out.push({
+      p: s * r.m,
+      on: r.on === 'close' ? 'close' : s > 0 ? 'low' : 'high',
+      op: s > 0 ? (r.strict ? '<' : '≤') : r.strict ? '>' : '≥',
+      exact: r.exact,
+    });
+  }
+  return out;
+}
+
+/**
+ * Setup 9 on bar `last + ahead`: its close must beat the close `lb` bars earlier. When that bar is still to come it is a
+ * setup bar itself, so step back `lb` at a time to the last closed bar in the chain: a bound.
+ */
+export function setupTriggerLevels(x: SeriesCtx, s: Sg, last: number, ahead: number, lb: number): TriggerLevel[] {
+  const j = last + ahead;
+  let ref = j - lb;
+  while (ref > last) ref -= lb;
+  if (ref < 0) return [];
+  return toLevels([{ m: mC(x, s, ref), on: 'close', strict: true, exact: ref === j - lb }], s);
+}
+
+export interface CountdownSnap {
+  count: number;
+  /** close of countdown bar 8 (mirrored; NaN before it) */
+  cd8: number;
+  /** close of the latest countdown bar (mirrored; NaN before the first) */
+  lastClose: number;
+}
+
+/**
+ * Sequential 13 on bar `last + ahead` (INDICATORS §1.5): close (aggressive: low) at or below the low two bars earlier, and
+ * the bar-13 qualifier against countdown bar 8's close once that bar has closed. `everyBar` (the earliest mark): every bar
+ * from here counts, so a reference bar still to come is itself a countdown bar and the chain steps back two at a time
+ * (low ≤ close ≤ low two bars earlier). On an estimate mark the bars in between need not count, so only a reference that
+ * has closed gives a level.
+ */
+export function seqTriggerLevels(cfg: SequentialCfg, x: SeriesCtx, s: Sg, last: number, ahead: number, cd: CountdownSnap, everyBar: boolean): TriggerLevel[] {
+  const j = last + ahead;
+  const reqs: Req[] = [];
+  const on = cfg.countdownMode === 'standard' ? 'close' : 'low';
+  let ref = j - 2;
+  if (ref <= last || everyBar) {
+    while (ref > last) ref -= 2;
+    if (ref >= 0) reqs.push({ m: mL(x, s, ref), on, strict: false, exact: ref === j - 2 });
+  }
+  if (cd.count >= 8 && cfg.cd13Qualifier !== 'none') reqs.push({ m: cd.cd8, on: cfg.cd13Qualifier === 'low_vs_cd8_close' ? 'low' : 'close', strict: false, exact: true });
+  return toLevels(reqs, s);
+}
+
+/**
+ * Combo 13 on bar `last + ahead` (INDICATORS §2). Countdown closes only fall (each beats the previous countdown close),
+ * so the latest one bounds the 13 on any path: exact when the count is at 12. Version 2's last bar tests its low against
+ * it and its close against the low two bars earlier; strict and close-only test the close against it. On the earliest
+ * mark every bar from here counts, so a low-two-bars-earlier reference still to come is chained as for Sequential.
+ */
+export function comboTriggerLevels(cfg: ComboCfg, x: SeriesCtx, s: Sg, last: number, ahead: number, cd: CountdownSnap, everyBar: boolean): TriggerLevel[] {
+  const N = cfg.countdownLength;
+  const rule = (before: number) => (cfg.comboVersion === 'v2' && before >= cfg.v2From - 1 ? (cfg.v2Last === 'closeVsLow2' && before === N - 1 ? 'last' : 'relaxed') : 'full');
+  const j = last + ahead;
+  const C = cd.lastClose;
+  const atPrev = cd.count === N - 1;
+  const fin = rule(N - 1);
+  const reqs: Req[] = [];
+  if (fin === 'last') reqs.push({ m: C, on: 'low', strict: !atPrev, exact: atPrev });
+  else reqs.push({ m: C, on: 'close', strict: true, exact: atPrev });
+  if (fin !== 'relaxed') {
+    let k = j - 2;
+    if (k <= last) reqs.push({ m: mL(x, s, k), on: 'close', strict: false, exact: true });
+    else if (everyBar) {
+      // bar k is a countdown bar still to come: its close beats the latest countdown close…
+      while (k > last) {
+        reqs.push({ m: C, on: 'close', strict: true, exact: false });
+        // …and, unless it only needs that, sits at or below the low two bars before it
+        if (rule(cd.count + (k - last - 1)) === 'relaxed') break;
+        k -= 2;
+      }
+      if (k <= last && k >= 0) reqs.push({ m: mL(x, s, k), on: 'close', strict: false, exact: false });
+    }
+  }
+  // strict rules 2 and 3 against the bar before, when it has closed
+  if (fin === 'full' && ahead === 1) reqs.push({ m: mL(x, s, last), on: 'low', strict: true, exact: true }, { m: mC(x, s, last), on: 'close', strict: true, exact: true });
+  return toLevels(reqs, s);
+}
+
 export const windowSchema = z.object({
   minRate: num(0.25, 0.05, 1, { title: 'Slowest assumed countdown rate (bars counted per bar)', step: 0.05 }),
   nearBars: int(3, 0, 20, { title: 'Signal when a 13 is this many bars away' }),
@@ -388,21 +504,31 @@ export const exhaustionWindow = defineStudy(windowSchema, {
       if (w.inspecting) w.inspect(`${k === 0 ? 'Buy' : 'Sell'} · bars to 9 / Seq 13 / Combo 13`, near, side.eta.map((v) => (Number.isFinite(v) ? v : '—')).join(' / '));
     }
   },
-  geometry(_cfg, st): Geometry {
+  geometry(_cfg, st, x): Geometry {
     const marks: NonNullable<Geometry['timeMarks']> = [];
+    const last = st.last;
     st.sides.forEach((side, k) => {
+      const s: Sg = k === 0 ? 1 : -1;
       const B = k === 0 ? 'B' : 'S';
       const main = k === 0 ? 'bull' : 'bear';
       const alt = k === 0 ? 'bullAlt' : 'bearAlt';
       const [s9, q1, q2, c1, c2] = side.eta;
-      if (Number.isFinite(s9)) marks.push({ i: st.last + s9, label: `${B}9`, color: main });
-      const pair = (a: number, b: number, name: string, color: typeof main | typeof alt) => {
+      // each mark carries the price its bar must reach for the count to trigger there
+      const mark = (ahead: number, label: string, color: typeof main | typeof alt, levels: TriggerLevel[]) =>
+        marks.push(levels.length ? { i: last + ahead, label, color, levels } : { i: last + ahead, label, color });
+      if (Number.isFinite(s9)) mark(s9, `${B}9`, main, setupTriggerLevels(x, s, last, s9, SEQ_DEFAULTS.setupLookback));
+      const pair = (a: number, b: number, name: string, color: typeof main | typeof alt, lv: (ahead: number, everyBar: boolean) => TriggerLevel[]) => {
         if (!Number.isFinite(a)) return;
-        if (a === b) marks.push({ i: st.last + a, label: name, color });
-        else marks.push({ i: st.last + a, label: `${name} earliest`, color }, { i: st.last + b, label: `${name} est.`, color });
+        if (a === b) mark(a, name, color, lv(a, true));
+        else {
+          mark(a, `${name} earliest`, color, lv(a, true));
+          mark(b, `${name} est.`, color, lv(b, false));
+        }
       };
-      pair(q1, q2, `${B}13`, main);
-      pair(c1, c2, `Combo ${B}13`, alt);
+      const sq = st.seq.sides[k].cd;
+      const cb = st.combo.sides[k].cd;
+      pair(q1, q2, `${B}13`, main, (a, every) => seqTriggerLevels(SEQ_DEFAULTS, x, s, last, a, sq, every));
+      pair(c1, c2, `Combo ${B}13`, alt, (a, every) => comboTriggerLevels(COMBO_DEFAULTS, x, s, last, a, cb, every));
     });
     return { timeMarks: marks };
   },
