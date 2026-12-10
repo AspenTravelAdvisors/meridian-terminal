@@ -355,8 +355,8 @@ step series). Without aux the pane stays empty.
 | Study id | Asset class | Metric | Free source | Notes |
 |---|---|---|---|---|
 | `funding-rate` | Crypto perps | Settled funding rate (%) | OKX public funding-rate history | Positive → longs pay shorts. Signals at ±`extremePct`. |
-| `open-interest` | Crypto perps | OI notional (USD) or % change | OKX rubik open-interest history | Display mode `usd` or `changePct`. |
-| `long-short-ratio` | Crypto perps | Accounts long ÷ accounts short | OKX rubik long-short account ratio | Horizontal line at 1.0. |
+| `open-interest` | Crypto perps | OI notional (USD) or % change | OKX rubik open-interest history | Display mode `usd` or `changePct`. Surge / drop at ±5 % change (`changePct` draws the ±5 levels). |
+| `long-short-ratio` | Crypto perps | Accounts long ÷ accounts short | OKX rubik long-short account ratio | Horizontal line at 1.0. Crowded levels `crowdedLong` (2.5) and `crowdedShort` (0.75) are display only, with no signal. They are a chart aid, not a published rule, so tune them per market. |
 | `short-interest` | US equities | Days to cover + optional shares-short % change | FINRA consolidated short interest (public Query API, no key) | Twice-monthly settlement snapshots. **Not** percent of float (float is not free). |
 
 Crypto symbols (`BINANCE:BTCUSDT`, `COINBASE:ETH-USD`, bare `BTCUSDT`, …) map to OKX `{BASE}-USDT-SWAP`. Equity symbols use

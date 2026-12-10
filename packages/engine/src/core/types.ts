@@ -86,9 +86,10 @@ export interface HLineOutput {
   style?: 'solid' | 'dashed' | 'dotted';
   /**
    * Marks the level as an extreme (overbought / oversold): where output `of` (default: the study's first line or
-   * histogram) is past the level on `side`, the chart glows in the colour of `dir`. Display only.
+   * histogram; several ids glow each one) is past the level on `side`, the chart glows in the colour of `dir`
+   * (`warn` for extremes with no direction, such as an open-interest surge). Display only.
    */
-  extreme?: { side: 'above' | 'below'; dir: 'bull' | 'bear'; of?: string };
+  extreme?: { side: 'above' | 'below'; dir: 'bull' | 'bear' | 'warn'; of?: string | string[] };
 }
 
 /** A numeric column that is not drawn (counts, states) but is shown in the Data Window and used by golden tests. */

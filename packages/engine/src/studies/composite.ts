@@ -174,8 +174,9 @@ export const consensus = defineStudy(consensusSchema, {
   outputs: () => [
     ...VARIANTS.map((v, k) => ({ kind: 'line' as const, id: v.key, title: v.title, color: (['#29b6f6', '#ab47bc', '#ff9800', '#26a69a'] as const)[k], render: 'step' as const })),
     { kind: 'histogram', id: 'agree', title: 'Variants at 13 (window)', color: 'bull', negColor: 'bear' },
-    { kind: 'hline', id: 'p13', title: '+13', value: 13, color: 'muted', style: 'dotted' },
-    { kind: 'hline', id: 'm13', title: '−13', value: -13, color: 'muted', style: 'dotted' },
+    // a variant at +13 completed a sell 13, at −13 a buy 13
+    { kind: 'hline', id: 'p13', title: '+13', value: 13, color: 'muted', style: 'dotted', extreme: { side: 'above', dir: 'bear', of: VARIANTS.map((v) => v.key) } },
+    { kind: 'hline', id: 'm13', title: '−13', value: -13, color: 'muted', style: 'dotted', extreme: { side: 'below', dir: 'bull', of: VARIANTS.map((v) => v.key) } },
   ],
   signals: [
     { id: 'CONSENSUS_BUY_13', dir: 'bull', description: 'Enough variants completed a buy 13 within the window' },

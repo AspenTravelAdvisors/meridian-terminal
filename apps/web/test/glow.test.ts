@@ -45,6 +45,45 @@ describe('extreme-zone glow', () => {
     ]);
   });
 
+  const extremes = (id: string, cfg: Record<string, unknown> = {}) => {
+    const def = getStudy(id)!;
+    return def
+      .outputs({ ...defaultsOf(def), ...cfg })
+      .filter((o): o is HLineOutput => o.kind === 'hline' && !!o.extreme)
+      .map((o) => [o.value, o.extreme]);
+  };
+
+  it('glows Count Consensus when any variant reaches a sell 13 (red) or buy 13 (green)', () => {
+    const all = ['seqStd', 'seqAgg', 'comboStrict', 'comboV2'];
+    expect(extremes('meridian-consensus')).toEqual([
+      [13, { side: 'above', dir: 'bear', of: all }],
+      [-13, { side: 'below', dir: 'bull', of: all }],
+    ]);
+  });
+
+  it('glows funding past ±extremePct, where its crowded signals fire', () => {
+    expect(extremes('funding-rate', { extremePct: 0.08 })).toEqual([
+      [0.08, { side: 'above', dir: 'bear', of: 'funding' }],
+      [-0.08, { side: 'below', dir: 'bull', of: 'funding' }],
+    ]);
+  });
+
+  it('glows open-interest surges and drops amber, and only in change % mode (USD has no extreme on its scale)', () => {
+    expect(extremes('open-interest', { mode: 'changePct' })).toEqual([
+      [5, { side: 'above', dir: 'warn' }],
+      [-5, { side: 'below', dir: 'warn' }],
+    ]);
+    expect(extremes('open-interest', { mode: 'usd' })).toEqual([]);
+  });
+
+  it('glows the long/short ratio at its configurable crowded levels', () => {
+    expect(extremes('long-short-ratio')).toEqual([
+      [2.5, { side: 'above', dir: 'bear' }],
+      [0.75, { side: 'below', dir: 'bull' }],
+    ]);
+    expect(extremes('long-short-ratio', { crowdedLong: 3 })[0][0]).toBe(3);
+  });
+
   it('leaves overlay studies without extreme levels', () => {
     for (const id of ['ichimoku', 'td-sequential']) {
       const def = getStudy(id)!;

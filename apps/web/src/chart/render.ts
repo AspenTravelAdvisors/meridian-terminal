@@ -486,11 +486,13 @@ export class StudyRenderer {
     const zones: GlowZone[] = [];
     for (const o of outs) {
       if (o.kind !== 'hline' || !o.extreme || !shown(c.style[o.id])) continue;
-      const of = o.extreme.of ?? plotted?.id;
-      const src = of ? outs.find((x) => x.id === of) : undefined;
-      const values = of ? r.lines[of] : undefined;
-      if (!src || !values || !shown(c.style[src.id], src.kind === 'line' || src.kind === 'histogram' ? src.hiddenByDefault : undefined)) continue;
-      zones.push({ level: o.value, side: o.extreme.side, color: col(o.extreme.dir), values });
+      const ids = o.extreme.of === undefined ? (plotted ? [plotted.id] : []) : typeof o.extreme.of === 'string' ? [o.extreme.of] : o.extreme.of;
+      for (const of of ids) {
+        const src = outs.find((x) => x.id === of);
+        const values = r.lines[of];
+        if (!src || !values || (src.kind !== 'line' && src.kind !== 'histogram') || !shown(c.style[src.id], src.hiddenByDefault)) continue;
+        zones.push({ level: o.value, side: o.extreme.side, color: col(o.extreme.dir), values, columns: src.kind === 'histogram' || (src.kind === 'line' && src.render === 'step') || undefined });
+      }
     }
     return zones;
   }

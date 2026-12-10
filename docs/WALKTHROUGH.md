@@ -364,12 +364,24 @@ Widening the window lets Combo (which often finishes earlier) and Sequential (la
 bar. Click or hover a cell for the detail.
 
 **Overbought / oversold glow** (Settings, on by default): studies in their own pane glow where they push past their extreme
-levels, so you can see what each one is flashing at a glance. Past overbought the area between the level and the line
-fills red; past oversold it fills green. On Confluence, a buy score above the threshold glows green and a sell score past
-it glows red. While the latest bar is still in a zone, that edge of the pane glows too. It is fainter when only the
-forming bar is in the zone, since the bar can still close back out. Covered: RSI, Stochastic, Stochastic RSI, CCI,
-Williams %R, MFI, DeMarker I and II, REI, Pressure and Exhaustion Confluence. Studies on the price pane never glow,
-because that pane would get too busy. Hiding a level in the study's Style tab turns off its glow.
+levels, so you can see what each one is flashing at a glance. Past overbought a line glows red, with the area between it
+and the level filled. Past oversold it glows green. For histograms and stepped counts, each bar past the level lights up
+the zone behind it, out to the pane edge. While the latest bar is still in a zone, the whole pane takes on a tint and
+that edge glows. Both are fainter when only the forming bar is in the zone, since the bar can still close back out.
+Studies on the price pane never glow, because that pane would get too busy. Hiding a level in the study's Style tab
+turns off its glow.
+
+| Study | Red | Green |
+|---|---|---|
+| RSI, Stochastic, Stochastic RSI, CCI, Williams %R, MFI, DeMarker I and II, REI, Pressure | above overbought | below oversold |
+| Exhaustion Confluence | sell score past the threshold | buy score past the threshold |
+| Count Consensus | a variant completes a sell 13 (+13) | a variant completes a buy 13 (−13) |
+| Perp Funding Rate | funding ≥ +extreme (longs crowded) | funding ≤ −extreme (shorts crowded) |
+| Perp Long/Short Ratio | ratio ≥ *Longs crowded at* (2.5) | ratio ≤ *Shorts crowded at* (0.75) |
+
+**Perp Open Interest** glows amber, not red or green, when OI changes by 5 % or more over the lookback. A surge or drop
+says positioning moved fast, not which way price goes. It needs *Display: OI change %*, because the USD view has no
+threshold on its scale.
 
 **Market-Moving News** (Studies → Meridian composites) marks significant news on the price pane, but only where it mattered:
 the news moved this symbol (a bar with a range at least 1.5× its recent average, on the day or the day after) **and** a

@@ -12,9 +12,15 @@ export interface GlowZone {
   level: number;
   /** values past the level on this side are in the zone (inclusive, like the engine's zone counts) */
   side: 'above' | 'below';
-  /** signal colour (bull or bear from the palette, or the level's own Style colour) */
+  /** signal colour from the palette: bull, bear, or warn for an extreme with no direction */
   color: string;
   values: ArrayLike<number>;
+  /**
+   * Histogram columns or a stepped count: light the zone behind each bar past the level, from the level to the pane
+   * edge, instead of the area under a line (the series' own columns would cover that, and a step touches the level
+   * for a single bar)
+   */
+  columns?: boolean;
 }
 
 /** Where the latest bar stands against a zone: the last closed bar is in it, only the forming bar is, or neither. */
@@ -36,12 +42,16 @@ export function zoneNow(values: ArrayLike<number>, level: number, side: GlowZone
   return lastClosed >= 0 && inZone(values[lastClosed], level, side) ? 'closed' : 'forming';
 }
 
-/** Opacity of the fill at the level and at the line's furthest excursion, and of the pane-edge glow. */
-const FILL_NEAR = 0.06;
-const FILL_FAR = 0.42;
-const EDGE = 0.22;
-/** share of the pane height the edge glow fades across */
-const EDGE_DEPTH = 0.28;
+/** Opacity of the fill at the level and at the line's furthest excursion. */
+const FILL_NEAR = 0.16;
+const FILL_FAR = 0.62;
+/** blur radius (px) of the halo around the line or columns past the level */
+const HALO = 7;
+/** Pane-edge glow while the latest bar is in a zone: edge opacity, whole-pane wash, and depth (share of the pane, min px). */
+const EDGE = 0.5;
+const WASH = 0.08;
+const EDGE_DEPTH = 0.35;
+const EDGE_MIN = 16;
 
 /** `color` at alpha `a` (0–1) times its own. */
 const alpha = (color: string, a: number): string => tint(color, Math.min(1, a) * 100);
@@ -63,13 +73,19 @@ export class ExtremeGlowPrimitive extends BasePrimitive {
   protected draw(ctx: CanvasRenderingContext2D, w: number, h: number) {
     if (!this.zones.length || this.k <= 0) return;
     const vr = this.visible();
+    // one edge glow per side and colour (Consensus measures four lines against the same level)
+    const edges = new Map<string, { z: GlowZone; k: number }>();
     for (const z of this.zones) {
       const ly = this.y(z.level);
       if (ly === null) continue;
       if (vr) this.fill(ctx, z, ly, w, h, vr);
       const now = zoneNow(z.values, z.level, z.side, this.provisionalFrom);
-      if (now) this.edge(ctx, z, w, h, now === 'closed' ? 1 : 0.45);
+      if (!now) continue;
+      const key = `${z.side}|${z.color}`;
+      const k = now === 'closed' ? 1 : 0.45;
+      if ((edges.get(key)?.k ?? 0) < k) edges.set(key, { z, k });
     }
+    for (const { z, k } of edges.values()) this.edge(ctx, z, w, h, k);
   }
 
   /** Area between the level and the line, clipped to the zone side of the level. */
@@ -101,18 +117,45 @@ export class ExtremeGlowPrimitive extends BasePrimitive {
     };
     // closed bars at full strength; the forming bar's piece (from the last closed bar on) at half
     const split = Math.min(to + 1, Math.max(from, this.provisionalFrom));
-    this.area(ctx, z, ly, from, Math.min(to, split - 1), grad(1));
-    if (split <= to) this.area(ctx, z, ly, Math.max(from, split - 1), to, grad(0.5));
+    if (z.columns) {
+      const edge = z.side === 'above' ? 0 : h;
+      const band = (k: number) => {
+        const g = ctx.createLinearGradient(0, ly, 0, edge);
+        g.addColorStop(0, alpha(z.color, FILL_NEAR * k * this.k));
+        g.addColorStop(1, alpha(z.color, FILL_FAR * k * this.k));
+        return g;
+      };
+      this.columns(ctx, z, ly, edge, from, Math.min(to, split - 1), band(1));
+      if (split <= to) this.columns(ctx, z, ly, edge, split, to, band(0.5));
+    } else {
+      this.area(ctx, z, ly, from, Math.min(to, split - 1), grad(1), 1);
+      if (split <= to) this.area(ctx, z, ly, Math.max(from, split - 1), to, grad(0.5), 0.5);
+    }
     ctx.restore();
   }
 
+  /** A band from the level to the pane edge behind every bar past the level; neighbouring bars merge into one. */
+  private columns(ctx: CanvasRenderingContext2D, z: GlowZone, ly: number, edge: number, a: number, b: number, style: CanvasGradient) {
+    if (b < a) return;
+    const sp = Math.max(3, this.barSpacing());
+    ctx.fillStyle = style;
+    for (let i = a; i <= b; i++) {
+      if (!inZone(z.values[i], z.level, z.side)) continue;
+      const x = this.x(i);
+      if (x === null) continue;
+      ctx.fillRect(x - sp / 2, Math.min(ly, edge), sp, Math.abs(edge - ly));
+    }
+  }
+
   /** Fills the polygons between the line (bars a…b) and the level, broken at gaps. */
-  private area(ctx: CanvasRenderingContext2D, z: GlowZone, ly: number, a: number, b: number, style: CanvasGradient) {
+  private area(ctx: CanvasRenderingContext2D, z: GlowZone, ly: number, a: number, b: number, style: CanvasGradient, k: number) {
     if (b < a) return;
     ctx.fillStyle = style;
     let open = false;
     let x0 = 0;
     let xl = 0;
+    // the line itself, traced again with a halo (the series draws its own line on top)
+    const line: [number, number][] = [];
     const close = () => {
       if (!open) return;
       ctx.lineTo(xl, ly);
@@ -120,6 +163,8 @@ export class ExtremeGlowPrimitive extends BasePrimitive {
       ctx.closePath();
       ctx.fill();
       open = false;
+      this.halo(ctx, z, line, k);
+      line.length = 0;
     };
     for (let i = a; i <= b; i++) {
       const v = z.values[i];
@@ -136,21 +181,39 @@ export class ExtremeGlowPrimitive extends BasePrimitive {
         x0 = x;
         open = true;
       } else ctx.lineTo(x, y);
+      line.push([x, y]);
       xl = x;
     }
     close();
   }
 
-  /** Soft glow along the pane edge on the zone's side, with a thin bright rim. */
+  private halo(ctx: CanvasRenderingContext2D, z: GlowZone, pts: [number, number][], k: number) {
+    if (pts.length < 2) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j][0], pts[j][1]);
+    ctx.strokeStyle = alpha(z.color, 0.9 * k * this.k);
+    ctx.shadowColor = alpha(z.color, k * this.k);
+    ctx.shadowBlur = HALO;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** The whole pane tinted, a glow along the edge on the zone's side, and a bright rim. */
   private edge(ctx: CanvasRenderingContext2D, z: GlowZone, w: number, h: number, k: number) {
     const top = z.side === 'above';
-    const depth = h * EDGE_DEPTH;
+    ctx.fillStyle = alpha(z.color, WASH * k * this.k);
+    ctx.fillRect(0, 0, w, h);
+    const depth = Math.min(h, Math.max(EDGE_MIN, h * EDGE_DEPTH));
     const g = ctx.createLinearGradient(0, top ? 0 : h, 0, top ? depth : h - depth);
     g.addColorStop(0, alpha(z.color, EDGE * k * this.k));
     g.addColorStop(1, alpha(z.color, 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, top ? 0 : h - depth, w, depth);
-    ctx.fillStyle = alpha(z.color, 0.85 * k * this.k);
-    ctx.fillRect(0, top ? 0 : h - 2, w, 2);
+    ctx.fillStyle = alpha(z.color, k * this.k);
+    ctx.fillRect(0, top ? 0 : h - 3, w, 3);
   }
 }

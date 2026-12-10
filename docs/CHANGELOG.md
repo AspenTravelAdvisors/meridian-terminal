@@ -12,6 +12,11 @@
   dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
+- **Glow on more panes, and stronger.** Count Consensus (a variant at ±13), Perp Funding (±extreme), Perp Long/Short
+  (new *Longs crowded at* 2.5 / *Shorts crowded at* 0.75 inputs) and Perp Open Interest in *OI change %* mode (±5 %,
+  amber because it has no direction) now glow too. Lines past a level get a halo. Histograms and stepped counts light
+  the zone behind each bar out to the pane edge. A pane whose latest bar is in a zone is tinted, with a deeper edge glow.
+  `hline.extreme` takes `dir: 'warn'` and several `of` ids.
 - **Overbought / oversold glow on oscillator panes.** RSI, Stochastic, Stochastic RSI, CCI, Williams %R, MFI, DeMarker I
   and II, REI, Pressure and Exhaustion Confluence fill red past overbought and green past oversold, and the pane's top or
   bottom edge glows while the latest bar is in a zone. The edge glow is fainter when only the forming bar is in the zone.
