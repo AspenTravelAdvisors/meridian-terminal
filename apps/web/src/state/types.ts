@@ -132,6 +132,8 @@ export interface Settings {
   hollowProvisional: boolean;
   /** DeMark-style 9s and 13s: compact labels, or large ones with perfection arrows (reference-platform look) */
   signalEmphasis: 'compact' | 'large';
+  /** glow own-pane studies (RSI, DeMarker, …) red / green while past their overbought / oversold levels */
+  extremeGlow: boolean;
   /** explain chart elements (counts, levels, lines) on hover and click/tap */
   chartTips: boolean;
   /** after a symbol or interval change: snap the newest bar to the right edge, or keep the previous distance from it */

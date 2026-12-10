@@ -18,8 +18,8 @@ import { defineStudy, int, num } from '../../core/params';
 import { crossDown, crossUp, sourceParam, src } from './common';
 
 const zones = (ob: number, os: number) => [
-  { kind: 'hline' as const, id: 'ob', title: 'Overbought', value: ob, color: 'bear' as const, style: 'dashed' as const },
-  { kind: 'hline' as const, id: 'os', title: 'Oversold', value: os, color: 'bull' as const, style: 'dashed' as const },
+  { kind: 'hline' as const, id: 'ob', title: 'Overbought', value: ob, color: 'bear' as const, style: 'dashed' as const, extreme: { side: 'above' as const, dir: 'bear' as const } },
+  { kind: 'hline' as const, id: 'os', title: 'Oversold', value: os, color: 'bull' as const, style: 'dashed' as const, extreme: { side: 'below' as const, dir: 'bull' as const } },
 ];
 
 // ── RSI (Wilder) ───────────────────────────────────────────────────────────

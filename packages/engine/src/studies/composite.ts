@@ -97,8 +97,8 @@ export const confluence = defineStudy(confluenceSchema, {
   outputs: (cfg) => [
     { kind: 'histogram', id: 'buy', title: 'Buy exhaustion', color: 'bull' },
     { kind: 'histogram', id: 'sell', title: 'Sell exhaustion', color: 'bear' },
-    { kind: 'hline', id: 'thr_up', title: 'Threshold', value: cfg.threshold, color: 'muted', style: 'dashed' },
-    { kind: 'hline', id: 'thr_dn', title: 'Threshold', value: -cfg.threshold, color: 'muted', style: 'dashed' },
+    { kind: 'hline', id: 'thr_up', title: 'Threshold', value: cfg.threshold, color: 'muted', style: 'dashed', extreme: { side: 'above', dir: 'bull', of: 'buy' } },
+    { kind: 'hline', id: 'thr_dn', title: 'Threshold', value: -cfg.threshold, color: 'muted', style: 'dashed', extreme: { side: 'below', dir: 'bear', of: 'sell' } },
   ],
   needsAux: (cfg) => (cfg.useHtf ? ['htfSetup', 'htfCountdown'] : []),
   signals: [

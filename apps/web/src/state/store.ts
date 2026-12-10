@@ -194,6 +194,7 @@ export const useSettings = create<SettingsState>()(
       showLegendValues: true,
       hollowProvisional: true,
       signalEmphasis: 'compact',
+      extremeGlow: true,
       chartTips: true,
       viewOnChange: 'latest',
       confirmBeforeDelete: true,

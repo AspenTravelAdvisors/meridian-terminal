@@ -12,6 +12,12 @@
   dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
+- **Overbought / oversold glow on oscillator panes.** RSI, Stochastic, Stochastic RSI, CCI, Williams %R, MFI, DeMarker I
+  and II, REI, Pressure and Exhaustion Confluence fill red past overbought and green past oversold, and the pane's top or
+  bottom edge glows while the latest bar is in a zone. The edge glow is fainter when only the forming bar is in the zone.
+  Studies on the price pane are left alone. You can turn it off in Settings, and hiding a level hides its glow. Engine
+  `hline` outputs now carry an optional `extreme: { side, dir, of? }` tag. It is display only, and the counts and
+  signals do not change.
 - **Portfolios (several at once) in the MTF Matrix, Signal Tester and template alerts.** Their symbol pickers are now
   the screener's checklist: tick any portfolio accounts (or **All portfolios**), watchlists and built-in lists and the
   panel runs on the combined symbols. The matrix takes up to 60 symbols (was 30) and adds an **In** column; the tester

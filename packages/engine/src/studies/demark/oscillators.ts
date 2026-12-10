@@ -95,8 +95,8 @@ const zoneStatus = (name: string, v: number, z: Zone, maxDur: number): StudyStat
 
 const zoneOutputs = (id: string, title: string, ob: number, os: number) => [
   { kind: 'line' as const, id, title, color: 'accent' as const, width: 2 },
-  { kind: 'hline' as const, id: 'ob', title: 'Overbought', value: ob, color: 'bear' as const, style: 'dashed' as const },
-  { kind: 'hline' as const, id: 'os', title: 'Oversold', value: os, color: 'bull' as const, style: 'dashed' as const },
+  { kind: 'hline' as const, id: 'ob', title: 'Overbought', value: ob, color: 'bear' as const, style: 'dashed' as const, extreme: { side: 'above' as const, dir: 'bear' as const } },
+  { kind: 'hline' as const, id: 'os', title: 'Oversold', value: os, color: 'bull' as const, style: 'dashed' as const, extreme: { side: 'below' as const, dir: 'bull' as const } },
 ];
 
 const zoneSignalSpecs = (p: string, qualified = false) => [

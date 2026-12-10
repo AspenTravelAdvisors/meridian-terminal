@@ -363,6 +363,14 @@ Widening the window lets Combo (which often finishes earlier) and Sequential (la
 **Signal heat strip** (Settings): a strip along the bottom of the price pane showing which DeMark-style events fired on each
 bar. Click or hover a cell for the detail.
 
+**Overbought / oversold glow** (Settings, on by default): studies in their own pane glow where they push past their extreme
+levels, so you can see what each one is flashing at a glance. Past overbought the area between the level and the line
+fills red; past oversold it fills green. On Confluence, a buy score above the threshold glows green and a sell score past
+it glows red. While the latest bar is still in a zone, that edge of the pane glows too. It is fainter when only the
+forming bar is in the zone, since the bar can still close back out. Covered: RSI, Stochastic, Stochastic RSI, CCI,
+Williams %R, MFI, DeMarker I and II, REI, Pressure and Exhaustion Confluence. Studies on the price pane never glow,
+because that pane would get too busy. Hiding a level in the study's Style tab turns off its glow.
+
 **Market-Moving News** (Studies → Meridian composites) marks significant news on the price pane, but only where it mattered:
 the news moved this symbol (a bar with a range at least 1.5× its recent average, on the day or the day after) **and** a
 price flip happened within 3 bars either side. That keeps the chart to the handful of events that coincided with a turn.
@@ -1012,7 +1020,8 @@ Open the **person icon** in the top bar (phone: **More → Account**).
 - **Theme:** dark, light, or follow the system. **Signal palette:** standard, or colourblind-safe (Okabe–Ito). Every signal
   also carries a text label.
 - **Time zone:** the exchange's, UTC, or your local time.
-- **Legend values**, **signal heat strip**, and **hollow provisional counts** (keep this on).
+- **Legend values**, **signal heat strip**, **overbought / oversold glow** on oscillator panes, and **hollow provisional
+  counts** (keep this on).
 - **Explain chart elements on hover / tap**, and whether a symbol or timeframe change **jumps to the newest bar** or **keeps
   your position** relative to it.
 - **Live updates:** streaming for crypto, polling for other markets while they're open.

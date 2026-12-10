@@ -40,6 +40,7 @@ export function SettingsDialog() {
           <Field label="Setup 9s and countdown 13s" hint="Large draws completed 9s and 13s big, with ▲/▼ arrows on perfected setups, so they stand out from the running counts.">
             <Select value={s.signalEmphasis} onChange={(v) => s.set({ signalEmphasis: v })} options={[{ value: 'compact', label: 'Compact' }, { value: 'large', label: 'Large, with perfection arrows' }]} />
           </Field>
+          <Switch checked={s.extremeGlow} onChange={(v) => s.set({ extremeGlow: v })} label="Glow oscillators in overbought / oversold zones" />
           <Switch checked={s.hollowProvisional} onChange={(v) => s.set({ hollowProvisional: v })} label="Draw provisional (forming-bar) counts hollow" />
           <Switch checked={s.chartTips} onChange={(v) => s.set({ chartTips: v })} label="Explain chart elements on hover / tap" />
         </section>

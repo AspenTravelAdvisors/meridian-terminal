@@ -126,7 +126,8 @@ the MTF matrix, the tester and background alerts all accept one without changes 
   Conflicting edits are merged by `state/merge.ts`. Bar snapshots and journal images go to IndexedDB. Runtime chart state is shared with
   panels through `useUi.runtime`.
 - **Charts:** `ChartPane` connects data, engine and runtime. `ChartSurface` owns the Lightweight Charts instance, the series
-  primitives (text markers, levels, heat strip, drawings) and the `DrawingController`. A small bus syncs crosshair and time
+  primitives (text markers, levels, heat strip, drawings) and the `DrawingController`. Each study in its own pane also
+  gets a `chart/glow.ts` primitive. It glows the study past the `hline` outputs tagged `extreme` (overbought / oversold). A small bus syncs crosshair and time
   across linked panes.
 - **Study style.** `chart/styleElements.ts` lists what a study draws as Style-tab sections: one per output id, plus style
   groups. Markers, segments, pivots and time marks name a group in their `group` field, and `StudyDef.styleGroups` titles

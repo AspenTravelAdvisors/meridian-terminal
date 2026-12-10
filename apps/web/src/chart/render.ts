@@ -22,6 +22,7 @@ import {
 } from 'lightweight-charts';
 import type { ChartType, ScaleMode, StudyInstanceCfg } from '../state/types';
 import type { ChartHit, CloudData, FanShape, GeoSegment, GhostCandle, WaveShape, HeatStripPrimitive, LabelColumn, LevelRun, LevelsPrimitive, MarkerItem, PivotPath, TextMarkersPrimitive } from './primitives';
+import { ExtremeGlowPrimitive, type GlowZone } from './glow';
 import { dropFailedRuns } from './labels';
 import { TEXT_FONT, groupKey, shown, styleGroupsOf, tint } from './styleElements';
 import type { TimeMap } from './timeMap';
@@ -97,6 +98,9 @@ interface Entry {
   series: Map<string, ISeriesApi<SeriesType>>;
   priceLines: IPriceLine[];
   pane: number;
+  /** extreme-zone glow, attached to `glowOn` (the study's first drawn series) */
+  glow?: ExtremeGlowPrimitive;
+  glowOn?: ISeriesApi<SeriesType>;
 }
 
 export interface RenderInput {
@@ -109,6 +113,8 @@ export interface RenderInput {
   hollowProvisional: boolean;
   /** draw DeMark-style 9s and 13s large, with perfection arrows */
   signalEmphasis: boolean;
+  /** glow own-pane studies (RSI, DeMarker, …) past their overbought / oversold levels */
+  extremeGlow: boolean;
   extraMarkers: MarkerItem[];
   scriptPlots: { uid: string; overlay: boolean; plots: { title: string; color: string; values: number[]; style: string }[]; hlines: { value: number; title: string; color: string }[] }[];
   /** study uid picked in the legend: every other study fades back (like solo on a mixing board) */
@@ -381,6 +387,10 @@ export class StudyRenderer {
           const hs = c.style[o.id] ?? {};
           e.priceLines[j]?.applyOptions({ color: fade(tint(hs.color ?? col(o.color), hs.opacity)), lineStyle: lineStyleOf(hs.dash ?? o.style), lineVisible: shown(hs) });
         });
+      if (e && pane > 0) {
+        if (firstSeries) this.glow(e, firstSeries, inp.extremeGlow ? this.glowZones(c, r, outs, col) : [], inp.provisionalFrom, faded ? SOLO_FADE : 1);
+        else e.glow?.setData([], inp.provisionalFrom);
+      }
       // markers — a count relabelled later on the same bar and row (a concurrent Combo countdown known only at its
       // setup's 9) replaces the earlier count instead of stacking under it
       const countAt = new Map<string, number>();
@@ -468,6 +478,35 @@ export class StudyRenderer {
     this.heat.setData(heat);
     void this.main;
     return marksAhead;
+  }
+
+  /** Overbought / oversold zones of a study: its shown levels tagged `extreme`, against their (shown) output. */
+  private glowZones(c: StudyInstanceCfg, r: StudyResult, outs: OutputSpec[], col: (c: string) => string): GlowZone[] {
+    const plotted = outs.find((o) => o.kind === 'line' || o.kind === 'histogram');
+    const zones: GlowZone[] = [];
+    for (const o of outs) {
+      if (o.kind !== 'hline' || !o.extreme || !shown(c.style[o.id])) continue;
+      const of = o.extreme.of ?? plotted?.id;
+      const src = of ? outs.find((x) => x.id === of) : undefined;
+      const values = of ? r.lines[of] : undefined;
+      if (!src || !values || !shown(c.style[src.id], src.kind === 'line' || src.kind === 'histogram' ? src.hiddenByDefault : undefined)) continue;
+      zones.push({ level: o.value, side: o.extreme.side, color: col(o.extreme.dir), values });
+    }
+    return zones;
+  }
+
+  private glow(e: Entry, on: ISeriesApi<SeriesType>, zones: GlowZone[], provisionalFrom: number, k: number) {
+    if (e.glow && e.glowOn !== on) {
+      e.glowOn?.detachPrimitive(e.glow);
+      e.glowOn = undefined;
+    }
+    if (!zones.length && !e.glow) return;
+    if (!e.glow) e.glow = new ExtremeGlowPrimitive();
+    if (!e.glowOn) {
+      on.attachPrimitive(e.glow);
+      e.glowOn = on;
+    }
+    e.glow.setData(zones, provisionalFrom, k);
   }
 
   /** Series of a study (for legend values / crosshair). */
