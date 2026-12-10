@@ -1,4 +1,4 @@
-import { INTERVALS, type Interval, UNIVERSES } from '@meridian/data';
+import { INTERVALS, type Interval } from '@meridian/data';
 import { type Bar, DEFAULT_MATRIX_WEIGHTS, EXHAUSTION_TEMPLATES, type MatrixWeights, STUDIES, type ScanRow, type SizingMode, type StrategyConfig, TEST_EXPORT_SCHEMA, type TestRunCsvPart, type TestRunEvent, type TestRunRecord, type TestRunSource, type TestRunSpec, type TestWindow, type WalkForwardResult, bootstrapMeanCI, canonicalJson, getStudy, hashString, pTwoSided, histogram, matrixScore, replayQuery, rowConfluence, ruleIntervals, type RuleSet, templateIntervals, testRunCsv } from '@meridian/engine';
 import { useMutation } from '@tanstack/react-query';
 import { AreaSeries, ColorType, createChart, LineSeries, type UTCTimestamp } from 'lightweight-charts';
@@ -6,14 +6,14 @@ import { Layers, Play, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { readTheme } from '../chart/render';
 import { Chip, Empty, Field, Switch } from '../components/ui';
+import { UniversePicker, usePicked, useUniverses } from '../components/UniversePicker';
 import { getBarsCached, getBarsSourced } from '../data/useBars';
 import { download } from '../lib/download';
 import { compute } from '../engine/compute';
 import { postJson } from '../lib/api';
 import { describeBars, fmtMoney, fmtNum, fmtPct, fmtPrice, signalLabel } from '../lib/format';
 import { runScriptSandboxed } from '../engine/script';
-import { mergeUniverses, portfolioUniverses } from '../lib/portfolioUniverses';
-import { activePane, useOosLog, usePortfolio, useScripts, useUi, useWatchlists, useWorkspace } from '../state/store';
+import { activePane, useOosLog, useScripts, useUi, useWorkspace } from '../state/store';
 import type { UserScript } from '../state/types';
 import { fetchMatrix, type MatrixCellDto } from './hooks';
 import { RuleBuilder, useTesterRules } from './RuleBuilder';
@@ -22,13 +22,8 @@ import { DEFAULT_OPTIONS, OptionsControls, OptionsResults, overlayFor } from './
 import type { OptionsOverlayResult, OptionsOverlaySpec } from '@meridian/portfolio';
 import { ByYear, PeriodControls, TrainTestCompare, WalkForwardView, defaultPeriods, evalWindow, testWindow, wfSpec } from './TesterPeriods';
 
-function useUniverses() {
-  const lists = useWatchlists((s) => s.lists);
-  const accounts = usePortfolio((s) => s.accounts);
-  const txs = usePortfolio((s) => s.txs);
-  const held = useMemo(() => portfolioUniverses(accounts, txs), [accounts, txs]);
-  return { ...Object.fromEntries(lists.map((l) => [`★ ${l.name}`, l.symbols])), ...held, ...UNIVERSES };
-}
+/** "Portfolio: IRA" → "IRA", "★ Tech" → "Tech" */
+const shortUniverse = (k: string) => k.replace(/^Portfolio: /, '').replace(/^★ /, '');
 
 const openSymbol = (s: string, iv?: Interval) => {
   const ws = useWorkspace.getState();
@@ -72,43 +67,6 @@ type ScanParams = {
 type ScanResultRow = ScanRow & { name?: string; simulated?: boolean };
 /** Which signals in a row are the match: template entries in an all-templates scan, rule entries in a template scan, any otherwise. */
 const hitFor = (mode?: ScanMode) => (g: ScanRow['signals'][number]) => (mode === 'all' ? g.study === 'template' : mode === 'template' ? g.study === 'rules' : true);
-
-/** Tick one or more universes (portfolios, watchlists, built-in lists); the screen runs on their combined symbols. */
-function UniversePicker({ universes, value, onChange }: { universes: Record<string, string[]>; value: string[]; onChange(v: string[]): void }) {
-  const keys = Object.keys(universes);
-  const held = keys.filter((k) => k.startsWith('Portfolio: '));
-  const total = mergeUniverses(universes, value).symbols.length;
-  const toggle = (k: string) => onChange(value.includes(k) ? value.filter((x) => x !== k) : [...value, k]);
-  const summary = value.length === 0 ? 'Pick a universe' : value.length === 1 ? `${value[0]} (${total})` : `${value.length} universes (${total})`;
-  return (
-    <details className="relative">
-      <summary className="input flex min-w-44 cursor-pointer list-none items-center justify-between gap-2" aria-label="Universes">
-        <span className="truncate">{summary}</span>
-        <span className="text-faint">▾</span>
-      </summary>
-      <div className="absolute z-20 mt-1 max-h-80 w-72 overflow-auto rounded-md border border-border bg-panel p-2 shadow-lg" role="group" aria-label="Universes to scan">
-        <div className="mb-1 flex flex-wrap gap-1 text-[11px]">
-          {held.length > 1 && (
-            <button type="button" className="btn-ghost h-6" onClick={() => onChange([...value.filter((k) => !held.includes(k)), ...held.filter((k) => k !== 'Portfolio: all accounts')])}>
-              All portfolios
-            </button>
-          )}
-          <button type="button" className="btn-ghost h-6" onClick={() => onChange([])} disabled={!value.length}>
-            Clear
-          </button>
-        </div>
-        {keys.map((k) => (
-          <label key={k} className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-[12px] hover:bg-raised">
-            <input type="checkbox" checked={value.includes(k)} onChange={() => toggle(k)} />
-            <span className="flex-1 truncate">{k}</span>
-            <span className="text-faint">{universes[k].length}</span>
-          </label>
-        ))}
-        {total > SCAN_BATCH && <p className="mt-1 text-[10px] text-faint">{total} symbols: scanned in batches of {SCAN_BATCH}.</p>}
-      </div>
-    </details>
-  );
-}
 
 async function scanInBrowser(p: ScanParams, symbols: string[]): Promise<ScanResultRow[]> {
   const ruleIvs = [...new Set([...(p.rules ? ruleIntervals(p.rules, p.interval) : []), ...(p.templates ? templateIntervals(p.templates, p.interval) : [])])];
@@ -167,8 +125,8 @@ export function ScreenerPanel() {
   const universes = useUniverses();
   const [unis, setUnis] = useState<string[]>(() => Object.keys(universes).slice(0, 1));
   // a portfolio or watchlist that was deleted or renamed drops out of the pick
-  const picked = useMemo(() => unis.filter((k) => k in universes), [unis, universes]);
-  const merged = useMemo(() => mergeUniverses(universes, picked), [universes, picked]);
+  const merged = usePicked(universes, unis);
+  const picked = merged.picked;
   const [interval, setIv] = useState<Interval>('1D');
   const [studies, setStudies] = useState<string[]>(['td-sequential', 'td-combo', 'td-demarker-1']);
   const [lookback, setLookback] = useState(5);
@@ -256,7 +214,7 @@ export function ScreenerPanel() {
         {/* not a Field: a <label> around the popover would hijack clicks on its checkboxes */}
         <div className="flex flex-col gap-1">
           <span className="label">Universes</span>
-          <UniversePicker universes={universes} value={picked} onChange={setUnis} />
+          <UniversePicker universes={universes} value={picked} onChange={setUnis} note={(n) => (n > SCAN_BATCH ? `${n} symbols: scanned in batches of ${SCAN_BATCH}.` : null)} />
         </div>
         <Field label="Interval">
           <select className="input" value={interval} onChange={(e) => setIv(e.target.value as Interval)} title={templated ? `The templates were tested on ${templateDefaults.interval} bars` : undefined}>
@@ -338,7 +296,7 @@ export function ScreenerPanel() {
               {rows.map((r) => (
                 <tr key={r.symbol} className="cursor-pointer" onClick={() => openSymbol(r.symbol, v?.interval ?? interval)}>
                   <td className="font-medium">{r.symbol}{r.simulated && <span className="ml-1 text-[9px] text-warn">SIM</span>}</td>
-                  {multi && <td className="max-w-40 truncate text-[11px] text-faint" title={(merged.from[r.symbol] ?? []).join('\n')}>{(merged.from[r.symbol] ?? []).map((k) => k.replace(/^Portfolio: /, '').replace(/^★ /, '')).join(', ')}</td>}
+                  {multi && <td className="max-w-40 truncate text-[11px] text-faint" title={(merged.from[r.symbol] ?? []).join('\n')}>{(merged.from[r.symbol] ?? []).map(shortUniverse).join(', ')}</td>}
                   {r.error ? <td colSpan={2 + resultStudies.length + 1} className="text-[11px] text-warn">{r.error}</td> : (
                     <>
                       <td className="text-right">{fmtPrice(r.last)}</td>
@@ -369,16 +327,26 @@ export function ScreenerPanel() {
 
 // ── MTF matrix ──────────────────────────────────────────────────────────────
 const MTF: Interval[] = ['15m', '1h', '4h', '1D', '1W', '1M'];
+/** Most symbols one matrix builds (each is one row × the ticked timeframes) */
+const MATRIX_MAX = 60;
 
 export function MatrixPanel() {
   const universes = useUniverses();
-  const [uni, setUni] = useState(Object.keys(universes)[0]);
+  const [unis, setUnis] = useState<string[]>(() => Object.keys(universes).slice(0, 1));
+  const merged = usePicked(universes, unis);
+  const symbols = merged.symbols.slice(0, MATRIX_MAX);
+  // the rows of the last build (the pick can change after it)
+  const [built, setBuilt] = useState<{ symbols: string[]; multi: boolean; from: Record<string, string[]> }>({ symbols: [], multi: false, from: {} });
   const [tfs, setTfs] = useState<Interval[]>(['1h', '4h', '1D', '1W', '1M']);
   const [tfW, setTfW] = useState<Record<string, number>>({ '15m': 0.5, '1h': 0.75, '4h': 1, '1D': 1.5, '1W': 2, '1M': 2 });
   const [w, setW] = useState<MatrixWeights>(DEFAULT_MATRIX_WEIGHTS);
-  const run = useMutation({ mutationFn: () => fetchMatrix((universes[uni] ?? []).slice(0, 30), tfs) });
+  const run = useMutation({
+    mutationFn: () => {
+      setBuilt({ symbols, multi: merged.picked.length > 1, from: merged.from });
+      return fetchMatrix(symbols, tfs);
+    },
+  });
   const cellOf = (s: string, iv: Interval): MatrixCellDto | undefined => run.data?.find((c) => c.symbol === s && c.interval === iv);
-  const symbols = (universes[uni] ?? []).slice(0, 30);
   const rescore = (c?: MatrixCellDto['cell']) => {
     if (!c) return null;
     // re-weight client-side from detail (weights are editable without refetching)
@@ -388,9 +356,7 @@ export function MatrixPanel() {
     <div className="panel-body flex flex-col">
       <div className="flex flex-wrap items-end gap-2 border-b border-border p-2">
         <Field label="Symbols">
-          <select className="input" value={uni} onChange={(e) => setUni(e.target.value)}>
-            {Object.entries(universes).map(([k, v]) => <option key={k} value={k}>{k} ({Math.min(30, v.length)})</option>)}
-          </select>
+          <UniversePicker universes={universes} value={merged.picked} onChange={setUnis} label="Matrix symbols" groupLabel="Lists to build the matrix from" max={MATRIX_MAX} />
         </Field>
         <Field label="Timeframes">
           <div className="flex gap-1">
@@ -407,7 +373,7 @@ export function MatrixPanel() {
             {tfs.map((iv) => <Field key={iv} label={iv}><input className="input" type="number" step="0.25" value={tfW[iv] ?? 1} onChange={(e) => setTfW({ ...tfW, [iv]: Number(e.target.value) })} /></Field>)}
           </div>
         </details>
-        <button className="btn btn-primary" onClick={() => run.mutate()} disabled={run.isPending}>
+        <button className="btn btn-primary" onClick={() => run.mutate()} disabled={run.isPending || !symbols.length || !tfs.length}>
           {run.isPending ? <RefreshCw className="size-3.5 animate-spin" /> : <Play className="size-3.5" />} Build matrix
         </button>
       </div>
@@ -418,17 +384,19 @@ export function MatrixPanel() {
             <thead>
               <tr>
                 <th>Symbol</th>
+                {built.multi && <th title="The portfolios or lists each symbol came from">In</th>}
                 {tfs.map((iv) => <th key={iv} className="text-center">{iv}</th>)}
                 <th className="text-right" title="Weighted mean of cell scores (−100…+100)">Confluence</th>
               </tr>
             </thead>
             <tbody>
-              {symbols.map((s) => {
+              {built.symbols.map((s) => {
                 const cells = tfs.map((iv) => rescore(cellOf(s, iv)?.cell));
                 const score = rowConfluence(cells.map((c) => (c ? { ...c, dir: c.dir as 'bull' } : null)), tfs.map((iv) => tfW[iv] ?? 1));
                 return (
                   <tr key={s}>
                     <td><button className="font-medium hover:text-accent" onClick={() => openSymbol(s)}>{s}</button></td>
+                    {built.multi && <td className="max-w-40 truncate text-[11px] text-faint" title={(built.from[s] ?? []).join('\n')}>{(built.from[s] ?? []).map(shortUniverse).join(', ')}</td>}
                     {tfs.map((iv, k) => {
                       const c = cells[k];
                       const err = cellOf(s, iv)?.error;
@@ -579,9 +547,19 @@ function DataLines({ per }: { per: { symbol: string; data?: string }[] }) {
   );
 }
 
+/** The tester's first universe: whatever the active chart shows */
+const ACTIVE_CHART = 'Active chart symbol';
+/** Most symbols one tester run pulls history for */
+const TESTER_MAX = 20;
+
 export function TesterPanel() {
-  const universes = useUniverses();
-  const [scope, setScope] = useState<'active' | string>('active');
+  const lists = useUniverses();
+  const activeSymbol = useWorkspace((s) => s.panes.find((p) => p.id === s.activePaneId)?.symbol ?? '');
+  const universes = useMemo(() => ({ [ACTIVE_CHART]: activeSymbol ? [activeSymbol] : [], ...lists }), [activeSymbol, lists]);
+  const [unis, setUnis] = useState<string[]>([ACTIVE_CHART]);
+  const merged = usePicked(universes, unis);
+  const pickedSymbols = merged.symbols.slice(0, TESTER_MAX);
+  const scopeName = merged.picked.length === 1 && merged.picked[0] !== ACTIVE_CHART ? merged.picked[0] : merged.picked.length > 1 ? `${merged.picked.length}-lists` : null;
   const [interval, setIv] = useState<Interval>('1D');
   const [studyId, setStudyId] = useState('td-combo');
   const scripts = useScripts((s) => s.scripts);
@@ -631,7 +609,7 @@ export function TesterPanel() {
 
   const run = useMutation({
     mutationFn: async () => {
-      const symbols = scope === 'active' ? [activePane().symbol] : (universes[scope] ?? []).slice(0, 20);
+      const symbols = pickedSymbols.length ? pickedSymbols : [activePane().symbol];
       const hs = horizons.split(',').map((x) => Number(x.trim())).filter((x) => x > 0 && x < 1000);
       // one reproducible run record per symbol (the same builder GET /api/tester uses)
       const per: TesterRow[] = [];
@@ -730,10 +708,7 @@ export function TesterPanel() {
     <div className="panel-body flex flex-col">
       <div className="flex flex-wrap items-end gap-2 border-b border-border p-2">
         <Field label="Symbols">
-          <select className="input" value={scope} onChange={(e) => setScope(e.target.value)}>
-            <option value="active">Active chart symbol</option>
-            {Object.keys(universes).map((k) => <option key={k} value={k}>{k}</option>)}
-          </select>
+          <UniversePicker universes={universes} value={merged.picked} onChange={setUnis} label="Tester symbols" groupLabel="Symbols to test" max={TESTER_MAX} />
         </Field>
         <Field label="Interval">
           <select className="input" value={interval} onChange={(e) => setIv(e.target.value as Interval)}>
@@ -805,7 +780,7 @@ export function TesterPanel() {
               <option value="options">Shares + options (theoretical)</option>
             </select>
           </Field>
-          {scope !== 'active' && periods.mode !== 'walk' && <span className="text-[11px] text-warn">Strategy mode runs on a single symbol (choose “Active chart symbol”), except in walk-forward.</span>}
+          {pickedSymbols.length > 1 && periods.mode !== 'walk' && <span className="text-[11px] text-warn">Strategy mode runs on a single symbol (tick only “Active chart symbol”), except in walk-forward.</span>}
         </div>
       )}
       {strategy && instrument === 'options' && <OptionsControls o={optSpec} set={setOptSpec} />}
@@ -901,7 +876,7 @@ export function TesterPanel() {
             records={records}
             pooled={shown.pooled.map(({ returns: _r, ...p }) => p)}
             extra={shown.per[0]?.options ? { optionsOverlay: { spec: run.data.options, ...shown.per[0].options } } : undefined}
-            name={`${scope === 'active' ? (records[0]?.data.symbol ?? 'test') : scope}-${interval}-${script ? 'script' : studyId}`}
+            name={`${scopeName ?? records[0]?.data.symbol ?? 'test'}-${interval}-${script ? 'script' : studyId}`}
             onSave={() =>
               saveRun(
                 savedFrom(records, shown.pooled.map(({ returns: _r, ...p }) => p), {

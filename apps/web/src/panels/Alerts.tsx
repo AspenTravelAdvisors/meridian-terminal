@@ -4,6 +4,7 @@ import { Bell, BellOff, Bot, Cloud, CloudOff, Pencil, Trash2 } from 'lucide-reac
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { openPanel } from '../components/panels';
 import { Empty, Field, Switch } from '../components/ui';
+import { UniversePicker, usePicked, useUniverses } from '../components/UniversePicker';
 import { getBarsCached } from '../data/useBars';
 import { compute } from '../engine/compute';
 import { runScriptSandboxed } from '../engine/script';
@@ -11,11 +12,13 @@ import { alertActivity } from '../lib/account';
 import { postJson } from '../lib/api';
 import { fmtPrice, signalLabel } from '../lib/format';
 import { useAccount } from '../state/account';
-import { useAlerts, useDrawings, useScripts, useUi, useWatchlists } from '../state/store';
+import { useAlerts, useDrawings, useScripts, useUi } from '../state/store';
 import type { Alert, AlertCondition } from '../state/types';
 import { useActive } from './hooks';
 
 type Kind = AlertCondition['kind'];
+/** The template-alert target that means the active chart's symbol */
+const THIS_CHART = 'This chart';
 const KINDS: Kind[] = ['signal', 'price', 'study', 'drawing', 'script', 'rules'];
 const KIND_LABEL: Record<Kind, string> = { signal: 'Signal', price: 'Price', study: 'Study', drawing: 'Drawing', script: 'Script', rules: 'Template' };
 
@@ -89,11 +92,15 @@ export function AlertsPanel() {
   const [expires, setExpires] = useState('');
   const [interval, setIv] = useState<Interval>(pane.interval);
   useEffect(() => setIv(pane.interval), [pane.interval]);
-  const lists = useWatchlists((s) => s.lists);
+  // watchlists and portfolios only: a built-in list would make hundreds of alerts
+  const lists = useUniverses({ builtIn: false });
+  const targets = useMemo(() => ({ [THIS_CHART]: [pane.symbol], ...lists }), [pane.symbol, lists]);
   const [templateId, setTemplateId] = useState(EXHAUSTION_TEMPLATES[0].id);
   const template = EXHAUSTION_TEMPLATES.find((t) => t.id === templateId) ?? EXHAUSTION_TEMPLATES[0];
-  /** '' = this chart's symbol; otherwise a watchlist id (one alert per symbol) */
-  const [target, setTarget] = useState('');
+  /** The lists a template alert is set on (one alert per symbol): this chart, watchlists, portfolios */
+  const [targetPick, setTargetPick] = useState<string[]>([THIS_CHART]);
+  const target = usePicked(targets, targetPick);
+  const onlyThisChart = target.picked.length === 1 && target.picked[0] === THIS_CHART;
   // templates were tested on daily bars: their alerts run on the template's own interval
   useEffect(() => {
     if (kind === 'rules') setIv(template.interval);
@@ -140,8 +147,8 @@ export function AlertsPanel() {
       condition = { kind, drawingId, op: crossOp };
       name = `${pane.symbol}: price ${op.replace('_', ' ')} drawing`;
     } else if (kind === 'rules') {
-      const list = lists.find((l) => l.id === target);
-      const symbols = list ? list.symbols : [pane.symbol];
+      const symbols = target.symbols.length ? target.symbols : [pane.symbol];
+      const where = onlyThisChart || !target.picked.length ? pane.symbol : target.picked.map((k) => (k === THIS_CHART ? pane.symbol : k.replace(/^Portfolio: /, '').replace(/^★ /, ''))).join(', ');
       const have = useAlerts.getState().alerts;
       let made = 0;
       for (const sym of symbols) {
@@ -161,7 +168,7 @@ export function AlertsPanel() {
       }
       if (notify && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
       const skipped = symbols.length - made;
-      useUi.getState().toast({ title: made ? `${made} alert${made === 1 ? '' : 's'} created` : 'No new alerts', body: `${template.name}${list ? ` · ${list.name}` : ` · ${pane.symbol}`}${skipped ? ` · ${skipped} already set` : ''}`, tone: made ? 'ok' : 'warn' });
+      useUi.getState().toast({ title: made ? `${made} alert${made === 1 ? '' : 's'} created` : 'No new alerts', body: `${template.name} · ${where}${skipped ? ` · ${skipped} already set` : ''}`, tone: made ? 'ok' : 'warn' });
       return;
     } else {
       if (!script || !scriptSignal) return;
@@ -196,10 +203,7 @@ export function AlertsPanel() {
         <div className="grid grid-cols-2 gap-2">
           {kind === 'rules' ? (
             <Field label="Symbols">
-              <select className="input" aria-label="Alert symbols" value={target} onChange={(e) => setTarget(e.target.value)}>
-                <option value="">{pane.symbol} (this chart)</option>
-                {lists.map((l) => <option key={l.id} value={l.id}>Watchlist: {l.name} ({l.symbols.length})</option>)}
-              </select>
+              <UniversePicker universes={targets} value={target.picked} onChange={setTargetPick} label="Alert symbols" groupLabel="Lists to set the alert on" />
             </Field>
           ) : (
             <Field label="Symbol">
@@ -317,7 +321,7 @@ export function AlertsPanel() {
           </Field>
         </div>
         <button className="btn btn-primary self-start" onClick={create}>
-          <Bell className="size-3.5" /> {kind === 'rules' && target ? 'Create alerts for the watchlist' : 'Create alert'}
+          <Bell className="size-3.5" /> {kind === 'rules' && target.symbols.length > 1 ? `Create alerts for ${target.symbols.length} symbols` : 'Create alert'}
         </button>
         <WhereAlertsRun />
       </div>

@@ -12,6 +12,11 @@
   dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
+- **Portfolios (several at once) in the MTF Matrix, Signal Tester and template alerts.** Their symbol pickers are now
+  the screener's checklist: tick any portfolio accounts (or **All portfolios**), watchlists and built-in lists and the
+  panel runs on the combined symbols. The matrix takes up to 60 symbols (was 30) and adds an **In** column; the tester
+  keeps **Active chart symbol** as a tick-box (up to 20 symbols); template alerts list watchlists and portfolios (not
+  built-in lists). The checklist now closes on a click outside or Escape.
 - **Trigger prices on the Exhaustion Window marks.** Each projected line past the last bar (B9/S9, B13/S13 earliest and
   est., Combo 13) now carries a tick at the price its bar must reach for the count to complete there, labelled with the
   test (`C < 36.46`, `L ≤ 35.79`). A filled dot is the exact level, set by bars that have closed; a hollow dot is a bound

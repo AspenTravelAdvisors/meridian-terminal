@@ -585,6 +585,10 @@ weighted average across the row. **Weights** lets you weight setups, fresh 9s, c
 (`cd13`), Combo countdowns and fresh Combo 13s (`combo13`), and give higher timeframes more say. A 9 or 13 counts as fresh for
 3 bars.
 
+*Symbols* is the same checklist as the screener's *Universes*: tick one or more portfolios (or **All portfolios**),
+watchlists or built-in lists and the matrix builds one row per symbol, each listed once, with an **In** column when more
+than one list is ticked. It builds at most 60 symbols at a time.
+
 Reading it: a strong row reading (for example +60 with weekly and monthly both positive) means the stretch shows on several
 timeframes. Mixed signs mean the timeframes disagree, which is useful too: it often means a short-term counter-move inside a
 larger trend.
@@ -593,7 +597,8 @@ larger trend.
 
 ## Signal Tester
 
-**Event study** (default): choose symbols (the active chart, a universe, a watchlist or a portfolio account), a timeframe, a study and its signals,
+**Event study** (default): tick the symbols in the *Symbols* checklist (**Active chart symbol**, built-in
+lists, watchlists, portfolio accounts or **All portfolios**; several at once are combined, up to 20 symbols), a timeframe, a study and its signals,
 and horizons (for example `1,5,10,20,60` bars). For each horizon you get the number of events, mean and median return, hit
 rate, the worst (MAE) and best (MFE) excursions, the 10th/90th percentiles, a **random-entry baseline** (same symbols, same
 horizons, seeded and reproducible), and **edge** (mean minus baseline). The histogram shows the full distribution.
@@ -750,7 +755,7 @@ Create alerts from the **Alerts** panel (or the Alert button). Conditions:
 - **Drawing**: price crosses one of your drawn lines.
 - **Script**: a `signal()` from one of your saved Meridian Scripts.
 - **Template**: one of the exhaustion templates from [RESEARCH.md](RESEARCH.md), for this chart's symbol or for **every symbol
-  in a watchlist** at once (one alert per symbol; symbols that already have it are skipped). Templates run on the daily bars they
+  in the watchlists and portfolios you tick** (one alert per symbol; symbols that already have it are skipped). Templates run on the daily bars they
   were tested on and fire at the close of the bar the template turns true. The weekly ones also read closed weekly bars, on the
   server as well as in the browser.
 

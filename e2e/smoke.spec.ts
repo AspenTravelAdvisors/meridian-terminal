@@ -60,6 +60,50 @@ test('signal tester runs an event study', async ({ page }) => {
   await expect(page.getByRole('cell', { name: '20 bars' })).toBeVisible({ timeout: 20_000 });
 });
 
+test('MTF matrix and signal tester run on several portfolios at once', async ({ page }) => {
+  // two accounts holding simulated symbols (one held in both), so the run stays offline
+  await page.evaluate(() => {
+    const tx = (id: string, accountId: string, type: string, extra: object) => ({ id, accountId, date: '2024-01-03', type, source: 'sample', ...extra });
+    const state = {
+      accounts: [
+        { id: 'a1', name: 'Brokerage', currency: 'USD', lotMethod: 'FIFO' },
+        { id: 'a2', name: 'IRA', currency: 'USD', lotMethod: 'FIFO' },
+      ],
+      txs: [
+        tx('t1', 'a1', 'buy', { symbol: 'SIM:TREND', qty: 1, price: 100, fee: 0 }),
+        tx('t2', 'a1', 'buy', { symbol: 'SIM:RANGE', qty: 1, price: 100, fee: 0 }),
+        tx('t3', 'a2', 'buy', { symbol: 'SIM:TREND', qty: 1, price: 100, fee: 0 }),
+        tx('t4', 'a2', 'buy', { symbol: 'SIM:CHOP', qty: 1, price: 100, fee: 0 }),
+      ],
+      tags: {},
+    };
+    localStorage.setItem('meridian.portfolio', JSON.stringify({ state, version: 0 }));
+  });
+  await page.reload();
+  await expect(page.getByText('SIMULATED').first()).toBeVisible({ timeout: 20_000 });
+
+  await page.locator('.dv-tab', { hasText: 'MTF Matrix' }).click();
+  await page.getByLabel('Matrix symbols').click();
+  const lists = page.getByRole('group', { name: 'Lists to build the matrix from' });
+  await lists.getByRole('button', { name: 'Clear' }).click();
+  await lists.getByRole('button', { name: 'All portfolios' }).click();
+  await expect(page.getByLabel('Matrix symbols')).toContainText('2 universes (3)');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Build matrix' }).click();
+  await expect(page.getByRole('row', { name: /SIM:TREND Brokerage, IRA/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('row', { name: /SIM:CHOP IRA/ })).toBeVisible();
+
+  await page.locator('.dv-tab', { hasText: 'Signal Tester' }).click();
+  await page.getByLabel('Tester symbols').click();
+  const pick = page.getByRole('group', { name: 'Symbols to test' });
+  await pick.getByRole('checkbox', { name: /^Active chart symbol/ }).uncheck();
+  await pick.getByRole('checkbox', { name: /^Portfolio: IRA/ }).check();
+  await expect(page.getByLabel('Tester symbols')).toContainText('Portfolio: IRA (2)');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Run test' }).click();
+  await expect(page.getByText(/Data: 2 symbols/)).toBeVisible({ timeout: 30_000 });
+});
+
 test('script editor runs a sandboxed study and adds it to the chart', async ({ page }) => {
   await page.locator('.dv-tab', { hasText: 'Script Editor' }).click();
   await page.getByRole('button', { name: 'Run', exact: true }).click();
