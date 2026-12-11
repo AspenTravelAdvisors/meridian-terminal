@@ -491,7 +491,7 @@ export class StudyRenderer {
         const src = outs.find((x) => x.id === of);
         const values = r.lines[of];
         if (!src || !values || (src.kind !== 'line' && src.kind !== 'histogram') || !shown(c.style[src.id], src.hiddenByDefault)) continue;
-        zones.push({ level: o.value, side: o.extreme.side, color: col(o.extreme.dir), values, columns: src.kind === 'histogram' || (src.kind === 'line' && src.render === 'step') || undefined });
+        zones.push({ level: o.value, side: o.extreme.side, color: col(o.extreme.dir), values, columns: src.kind === 'histogram' || (src.kind === 'line' && src.render === 'step') || undefined, edge: o.extreme.edge });
       }
     }
     return zones;

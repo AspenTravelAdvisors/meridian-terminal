@@ -93,10 +93,11 @@ const zoneStatus = (name: string, v: number, z: Zone, maxDur: number): StudyStat
   return { chips, values: { value: Number.isFinite(v) ? v : null, barsOverbought: z.inOB, barsOversold: z.inOS } };
 };
 
-const zoneOutputs = (id: string, title: string, ob: number, os: number) => [
+/** `edge: false` keeps the zone glow on the line but drops the bar along the pane's top / bottom edge. */
+const zoneOutputs = (id: string, title: string, ob: number, os: number, edge?: false) => [
   { kind: 'line' as const, id, title, color: 'accent' as const, width: 2 },
-  { kind: 'hline' as const, id: 'ob', title: 'Overbought', value: ob, color: 'bear' as const, style: 'dashed' as const, extreme: { side: 'above' as const, dir: 'bear' as const } },
-  { kind: 'hline' as const, id: 'os', title: 'Oversold', value: os, color: 'bull' as const, style: 'dashed' as const, extreme: { side: 'below' as const, dir: 'bull' as const } },
+  { kind: 'hline' as const, id: 'ob', title: 'Overbought', value: ob, color: 'bear' as const, style: 'dashed' as const, extreme: { side: 'above' as const, dir: 'bear' as const, ...(edge === false && { edge }) } },
+  { kind: 'hline' as const, id: 'os', title: 'Oversold', value: os, color: 'bull' as const, style: 'dashed' as const, extreme: { side: 'below' as const, dir: 'bull' as const, ...(edge === false && { edge }) } },
 ];
 
 const zoneSignalSpecs = (p: string, qualified = false) => [
@@ -137,7 +138,7 @@ export const demarker1: StudyDef<DeMarker1Cfg, Dem1State> = {
   overlay: false,
   schema: demarker1Schema,
   presets: { '60/40': { overbought: 60, oversold: 40 }, '70/30': { overbought: 70, oversold: 30 } },
-  outputs: (cfg) => zoneOutputs('dem1', 'DeMarker I', cfg.overbought, cfg.oversold),
+  outputs: (cfg) => zoneOutputs('dem1', 'DeMarker I', cfg.overbought, cfg.oversold, false),
   signals: zoneSignalSpecs('DEM1', true),
   init: (cfg) => ({ smax: sumInit(cfg.length), smin: sumInit(cfg.length), zone: zoneInit(), v: NaN }),
   update(cfg, st, x, w) {

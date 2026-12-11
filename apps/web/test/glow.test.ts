@@ -36,6 +36,16 @@ describe('extreme-zone glow', () => {
     }
   });
 
+  it('drops the pane-edge bar on DeMarker I only', () => {
+    const edges = (id: string) => {
+      const def = getStudy(id)!;
+      return def.outputs(defaultsOf(def)).flatMap((o) => (o.kind === 'hline' && o.extreme ? [o.extreme.edge] : []));
+    };
+    expect(edges('td-demarker-1')).toEqual([false, false]);
+    expect(edges('td-demarker-2')).toEqual([undefined, undefined]);
+    expect(edges('rsi')).toEqual([undefined, undefined]);
+  });
+
   it('points the Confluence thresholds at their own histograms (buy up glows green, sell down glows red)', () => {
     const def = getStudy('meridian-confluence')!;
     const hl = def.outputs(defaultsOf(def)).filter((o): o is HLineOutput => o.kind === 'hline');

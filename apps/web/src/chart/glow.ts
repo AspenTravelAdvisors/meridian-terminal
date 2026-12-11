@@ -21,6 +21,8 @@ export interface GlowZone {
    * for a single bar)
    */
   columns?: boolean;
+  /** false: no glow along the pane's edge while the latest bar is in the zone */
+  edge?: boolean;
 }
 
 /** Where the latest bar stands against a zone: the last closed bar is in it, only the forming bar is, or neither. */
@@ -80,7 +82,7 @@ export class ExtremeGlowPrimitive extends BasePrimitive {
       if (ly === null) continue;
       if (vr) this.fill(ctx, z, ly, w, h, vr);
       const now = zoneNow(z.values, z.level, z.side, this.provisionalFrom);
-      if (!now) continue;
+      if (!now || z.edge === false) continue;
       const key = `${z.side}|${z.color}`;
       const k = now === 'closed' ? 1 : 0.45;
       if ((edges.get(key)?.k ?? 0) < k) edges.set(key, { z, k });

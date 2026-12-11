@@ -368,6 +368,7 @@ levels, so you can see what each one is flashing at a glance. Past overbought a 
 and the level filled. Past oversold it glows green. For histograms and stepped counts, each bar past the level lights up
 the zone behind it, out to the pane edge. While the latest bar is still in a zone, the whole pane takes on a tint and
 that edge glows. Both are fainter when only the forming bar is in the zone, since the bar can still close back out.
+DeMarker I has no edge glow and no tint; only its line glows.
 Studies on the price pane never glow, because that pane would get too busy. Hiding a level in the study's Style tab
 turns off its glow.
 
