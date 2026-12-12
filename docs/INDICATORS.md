@@ -359,8 +359,37 @@ step series). Without aux the pane stays empty.
 | `long-short-ratio` | Crypto perps | Accounts long ÷ accounts short | OKX rubik long-short account ratio | Horizontal line at 1.0. Crowded levels `crowdedLong` (2.5) and `crowdedShort` (0.75) are display only, with no signal. They are a chart aid, not a published rule, so tune them per market. |
 | `short-interest` | US equities | Days to cover + optional shares-short % change | FINRA consolidated short interest (public Query API, no key) | Twice-monthly settlement snapshots. **Not** percent of float (float is not free). |
 
+| `spot-cvd` | Crypto spot | Cumulative taker delta (base units) | Binance spot klines (public mirror) | See §9.1. |
+| `perp-cvd` | Crypto perps | Cumulative taker delta (base units) | OKX rubik contract taker volume | See §9.1. |
+
 Crypto symbols (`BINANCE:BTCUSDT`, `COINBASE:ETH-USD`, bare `BTCUSDT`, …) map to OKX `{BASE}-USDT-SWAP`. Equity symbols use
 the plain ticker against FINRA. Wrong asset class → empty series with a note from `/api/positioning`.
+
+### §9.1 Cumulative Volume Delta (`spot-cvd`, `perp-cvd`)
+Measures aggressive buying against aggressive selling. A *taker* is the side of a trade that crossed the spread with a
+market (or marketable) order. Meridian's own rules; no published standard defines the signals below.
+
+- **Per-bucket delta (server, `/api/positioning?kind=spotDelta|perpDelta`).**
+  - *Spot:* Binance spot klines for the charted Binance stablecoin pair, else `{BASE}USDT` (so `COINBASE:BTC-USD` reads
+    Binance `BTCUSDT` flow). delta = 2 × taker-buy base volume − total base volume (= taker buys − taker sells).
+  - *Perp:* OKX `taker-volume-contract` for `{BASE}-USDT-SWAP` in coin units (`unit=0`). delta = buy volume − sell volume.
+    OKX periods: 1m charts use 5m buckets; 1D / 1W / 1M / 3M use the UTC-aligned `1Dutc` / `1Wutc` / `1Mutc`. OKX keeps
+    the latest 1,440 buckets per period.
+  - Each point is stamped with the time its bucket **closed**. A bucket that has not closed yet is dropped, so the
+    forming bar never shows a partial delta. At most 5 pages per request (5,000 spot / 500 perp buckets).
+- **Onto bars (`sumEvents`).** Bar *i* gets the sum of the buckets that closed in (close of bar *i*−1, close of bar *i*].
+  Finer buckets add up; a coarser bucket lands whole on the bar it closes in (on a 1m chart each perp value appears on
+  the last 1m bar of its 5 minutes). A bar with no bucket is NaN (feed gap), not zero.
+- **CVD.** Running sum of the bar deltas from the first bar with data. `anchor` (`none` · `day` · `week` · `month`)
+  restarts the sum at 0 on the first bar of each UTC period. A bar with no delta is not plotted and does not advance the
+  sum. `display: delta` plots each bar's delta as a histogram instead. Optional `maLength` SMA of the CVD (0 = off).
+- **Divergence signals** (`divLength` *L*, default 20; 0 = off). Compared against the previous *L* bars that had a
+  delta, since the last anchor reset (the first *L* such bars after a reset cannot signal):
+  - `*_CVD_BEAR_DIV` (bear): close ≥ highest of those *L* closes **and** CVD < highest of those *L* CVD values.
+  - `*_CVD_BULL_DIV` (bull): close ≤ lowest of those *L* closes **and** CVD > lowest of those *L* CVD values.
+  - Edge-triggered: fires on the first bar of a run where the condition holds, not again until it has lapsed.
+  - Prefix `SPOT` for `spot-cvd`, `PERP` for `perp-cvd`.
+- **No look-ahead.** A bar only sees buckets closed by its own close; the engine never derives delta from OHLCV.
 
 ## §10. Market-Moving News (`news-events`, external feeds)
 Not derived from OHLC alone. The chart loads rated events from `GET /api/news` and places each one on the bar it happens

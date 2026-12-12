@@ -24,7 +24,8 @@ export const cryptoInfo = (ticker: string, provider: 'binance' | 'coinbase'): Sy
   };
 };
 
-async function binanceGet<T>(path: string, fetcher: typeof fetch, signal?: AbortSignal): Promise<T> {
+/** GET from Binance's public market-data mirror, falling back to the main API host. */
+export async function binanceGet<T>(path: string, fetcher: typeof fetch, signal?: AbortSignal): Promise<T> {
   let last: unknown;
   for (const h of BINANCE_HOSTS) {
     try {

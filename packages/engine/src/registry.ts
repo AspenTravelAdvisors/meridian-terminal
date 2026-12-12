@@ -21,6 +21,7 @@ import { correlation, linreg, pivotPoints, relativeStrength, zigzag } from './st
 import { adx, atr, bollinger, donchian, historicalVolatility, keltner, psar, supertrend } from './studies/std/volatility';
 import { fundingRate, longShortRatio, openInterest, shortInterest } from './studies/std/positioning';
 import { adLine, cmf, obv, sessionVolumeProfile, volume } from './studies/std/volume';
+import { perpCvd, spotCvd } from './studies/std/cvd';
 import { newsEvents } from './studies/std/news';
 
 /** Every study, in Studies-dialog order. */
@@ -86,6 +87,8 @@ export const STUDIES: AnyStudyDef[] = [
   adLine,
   volume,
   sessionVolumeProfile,
+  spotCvd,
+  perpCvd,
   fundingRate,
   openInterest,
   longShortRatio,

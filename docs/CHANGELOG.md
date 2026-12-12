@@ -12,6 +12,11 @@
   dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
+- **Spot CVD and Perp CVD** (Studies → Volume, crypto). Cumulative volume delta: aggressive (taker) buying minus
+  selling, in coins. Spot reads Binance spot klines; Perp reads OKX swap taker volume. Display the running total or each
+  bar's delta, reset it every UTC day / week / month, add an MA, and get bull / bear divergence signals when price makes
+  a new lookback high or low that the CVD does not confirm. Served at `/api/positioning?kind=spotDelta|perpDelta` and
+  summed into bars with the new engine `sumEvents` (closed buckets only, no look-ahead). Rules in `INDICATORS.md` §9.1.
 - **Glow on more panes, and stronger.** Count Consensus (a variant at ±13), Perp Funding (±extreme), Perp Long/Short
   (new *Longs crowded at* 2.5 / *Shorts crowded at* 0.75 inputs) and Perp Open Interest in *OI change %* mode (±5 %,
   amber because it has no direction) now glow too. Lines past a level get a halo. Histograms and stepped counts light

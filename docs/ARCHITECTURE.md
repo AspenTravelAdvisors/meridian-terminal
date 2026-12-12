@@ -38,7 +38,9 @@ fixtures/           Golden-reference fixtures (hand-computed today; reference CS
   never substitutes simulated data for a real symbol.
 - `positioning.ts` fetches free leverage/positioning series: OKX public perpetual funding, open interest and long/short
   account ratio for crypto, and FINRA consolidated short interest (days to cover / shares short) for US equities. No API
-  keys. Served at `GET /api/positioning` and aligned onto chart bars as study aux (`alignEvents`).
+  keys. Served at `GET /api/positioning` and aligned onto chart bars as study aux (`alignEvents`). It also serves the
+  per-bucket taker delta behind the CVD studies (`spotDelta` from Binance spot klines, `perpDelta` from OKX swap taker
+  volume), which the chart sums into bars with `sumEvents` instead of carrying a value forward.
 - `news.ts` + `newsCalendar.ts` build rated news events: a built-in calendar of landmark market-wide, industry and coin
   events (offline, deterministic) and, for US stocks, SEC EDGAR 8-K filings rated by item. SEC needs a User-Agent with a
   contact, so filings are on only when `SEC_USER_AGENT` is set; the ticker→CIK table is cached per server instance for a

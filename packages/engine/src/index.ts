@@ -23,6 +23,7 @@ export * from './studies/std/momentum';
 export * from './studies/std/volatility';
 export { obv, cmf, adLine, volume, sessionVolumeProfile, volumeProfileOf, volumeProfileBars } from './studies/std/volume';
 export { fundingRate, openInterest, longShortRatio, shortInterest } from './studies/std/positioning';
+export { spotCvd, perpCvd } from './studies/std/cvd';
 export { newsEvents } from './studies/std/news';
 export * from './studies/std/structure';
 export * from './signals/tester';

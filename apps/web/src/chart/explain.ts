@@ -157,6 +157,14 @@ const OUTPUTS: Record<string, string> = {
   'open-interest:oi': 'Open interest in USD notional on perpetual futures. Rising OI with a trend means leverage is building.',
   'open-interest:chg': 'Percent change in open interest vs the lookback.',
   'long-short-ratio:ls': 'OKX long/short account ratio. Above 1 means more accounts are long than short.',
+  'spot-cvd:cvd':
+    'Spot cumulative volume delta: running total of aggressive buying minus aggressive selling on the spot market, in coins.',
+  'spot-cvd:delta': 'Spot taker delta for this bar: coins bought by market buy orders minus coins sold by market sell orders.',
+  'spot-cvd:ma': 'Moving average of the spot CVD.',
+  'perp-cvd:cvd':
+    'Perpetual-futures cumulative volume delta: running total of aggressive buying minus aggressive selling on the perp, in coins.',
+  'perp-cvd:delta': 'Perp taker delta for this bar: coins bought by market buy orders minus coins sold by market sell orders.',
+  'perp-cvd:ma': 'Moving average of the perp CVD.',
   'short-interest:dtc':
     'FINRA days to cover: shares short ÷ average daily volume. Higher means a larger short book relative to trading.',
   'short-interest:chg': 'Percent change in shares short between FINRA settlement dates (twice monthly).',

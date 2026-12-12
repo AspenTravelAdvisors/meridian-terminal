@@ -68,6 +68,21 @@ describe('API', () => {
     expect(((await e.json()) as { points: unknown[] }).points).toHaveLength(1);
     expect((await get('/api/positioning?symbol=AAPL&kind=nope')).status).toBe(400);
   });
+  it('serves spot and perp taker delta for the CVD studies with a short CDN cache', async () => {
+    const t0 = Date.UTC(2026, 0, 1);
+    const fetcher = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes('/api/v3/klines')) return new Response(JSON.stringify([[t0, '1', '1', '1', '1', '10', t0 + 3_599_999, '0', 5, '7', '0', '0']]));
+      if (url.includes('taker-volume-contract')) return new Response(JSON.stringify({ code: '0', data: [[String(t0), '2', '5']] }));
+      return new Response('offline', { status: 503 });
+    }) as unknown as typeof fetch;
+    const spot = await handle(new Request('http://localhost/api/positioning?symbol=BINANCE:BTCUSDT&kind=spotDelta&interval=1h'), env, fetcher);
+    expect(spot.status).toBe(200);
+    expect(spot.headers.get('Cache-Control')).toMatch(/s-maxage=60/);
+    expect(((await spot.json()) as { points: { v: number }[] }).points.map((p) => p.v)).toEqual([4]);
+    const perp = await handle(new Request('http://localhost/api/positioning?symbol=BINANCE:BTCUSDT&kind=perpDelta&interval=1h'), env, fetcher);
+    expect(((await perp.json()) as { points: { v: number }[]; source: string }).points.map((p) => p.v)).toEqual([3]);
+  });
   it('serves simulated bars in wire format with CDN caching', async () => {
     const r = await get('/api/bars?symbol=SIM:DEMO&interval=1D&limit=50');
     expect(r.status).toBe(200);

@@ -81,7 +81,7 @@ Full rules for DeMark studies and Ichimoku are in `docs/INDICATORS.md`.
 **Standard library:** SMA, EMA, WMA, HMA, DEMA, TEMA, VWAP (session + anchored), Bollinger, Keltner, Donchian, ATR, Supertrend, Parabolic SAR, ADX/DMI, RSI, Stochastic, StochRSI, MACD, CCI, Williams %R, ROC, MFI, OBV, CMF, A/D line, Volume + MA, Volume Profile (visible range + session), Pivot Points (classic/Fib/Camarilla/Woodie), ZigZag, Linear Regression channel, Relative Strength vs benchmark, Correlation coefficient, Historical Volatility.
 **Cycles:** Seasonal Composite (average path through the year, §12) and Decennial Pattern (calendar-year returns by the year's last digit, §13), plus Dominant Cycles, following the Foundation for the Study of Cycles' published four-step method (detrend, Goertzel spectrum, Bartels test, strength ranking) with a composite cycle and projection. See `INDICATORS.md` §11. Cycle Composite draws chosen cycle lengths across the chart and into the future with an out-of-sample test, and the Cycle Finder panel finds the cycles and combinations that fit best (§14).
 **News (free feeds):** Market-Moving News: rated company (SEC 8-K), industry and market-wide events, shown where price reacted near a price flip. See `INDICATORS.md` §10.
-**Positioning (free feeds):** Perp Funding Rate, Perp Open Interest, Perp Long/Short Ratio (OKX public; crypto), Equity Short Interest / days to cover (FINRA; US equities). See `INDICATORS.md` §9.
+**Positioning (free feeds):** Perp Funding Rate, Perp Open Interest, Perp Long/Short Ratio (OKX public; crypto), Spot CVD (Binance spot taker flow) and Perp CVD (OKX swap taker flow), Equity Short Interest / days to cover (FINRA; US equities). See `INDICATORS.md` §9.
 
 ---
 

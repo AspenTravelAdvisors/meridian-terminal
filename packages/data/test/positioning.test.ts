@@ -5,8 +5,12 @@ import {
   fetchDaysToCover,
   fetchFundingHistory,
   fetchOpenInterestHistory,
+  fetchPerpDelta,
   fetchShortInterest,
+  fetchSpotDelta,
   oiPeriodFor,
+  takerPeriodEnd,
+  takerPeriodFor,
   toOkxSwap,
 } from '../src/positioning';
 
@@ -110,5 +114,90 @@ describe('FINRA short interest', () => {
     const s = await fetchShortInterest('BINANCE:BTCUSDT', {}, mockFetch({}));
     expect(s.points).toEqual([]);
     expect(s.note).toMatch(/equit/i);
+  });
+});
+
+describe('taker-delta feeds (CVD)', () => {
+  const H = 3_600_000;
+  const T0 = Date.UTC(2026, 11, 1);
+  // Binance kline: [open, o, h, l, c, volume, closeTime, quoteVol, trades, takerBuyBase, takerBuyQuote, ignore]
+  const kline = (open: number, vol: number, takerBuy: number) => [open, '1', '1', '1', '1', String(vol), open + H - 1, '0', 10, String(takerBuy), '0', '0'];
+
+  it('derives spot delta (2 × taker buy − volume) from Binance klines, stamped at the bucket close, dropping the forming bucket', async () => {
+    let seen = '';
+    const fetcher = mockFetch({
+      '/api/v3/klines': (url: string) => {
+        seen = url;
+        return [kline(T0, 10, 7), kline(T0 + H, 8, 2), kline(T0 + 2 * H, 5, 5)];
+      },
+    });
+    const s = await fetchSpotDelta('COINBASE:BTC-USD', { interval: '1h', now: T0 + 2 * H + 60_000 }, fetcher);
+    expect(seen).toContain('symbol=BTCUSDT');
+    expect(seen).toContain('interval=1h');
+    expect(s.kind).toBe('spotDelta');
+    expect(s.source).toBe('binance');
+    expect(s.unit).toBe('BTC');
+    // 2·7 − 10 = 4, 2·2 − 8 = −4; the third bucket is still forming
+    expect(s.points).toEqual([
+      { t: T0 + H, v: 4 },
+      { t: T0 + 2 * H, v: -4 },
+    ]);
+  });
+
+  it('keeps a Binance pair that is already USD-stable quoted, and pages back to the requested start', async () => {
+    const urls: string[] = [];
+    const fetcher = mockFetch({
+      '/api/v3/klines': (url: string) => {
+        urls.push(url);
+        const endTime = new URL(url).searchParams.get('endTime');
+        // a full page of 1000 hourly buckets whose last open is at or before endTime
+        const lastOpen = endTime ? Number(endTime) + 1 - H : T0 + 1999 * H;
+        return Array.from({ length: 1000 }, (_, k) => kline(lastOpen - (999 - k) * H, 2, 1));
+      },
+    });
+    const s = await fetchSpotDelta('BINANCE:ETHFDUSD', { interval: '1h', fromMs: T0, now: T0 + 2000 * H }, fetcher);
+    expect(urls[0]).toContain('symbol=ETHFDUSD');
+    expect(urls).toHaveLength(2);
+    expect(s.points[0].t).toBe(T0 + H);
+    expect(s.points.every((p) => p.v === 0)).toBe(true);
+  });
+
+  it('derives perp delta (buy − sell) from OKX contract taker volume in coin units', async () => {
+    let seen = '';
+    const fetcher = mockFetch({
+      'taker-volume-contract': (url: string) => {
+        seen = url;
+        // newest first: [ts, sellVol, buyVol]
+        return { code: '0', data: [[String(T0 + 2 * H), '1', '1'], [String(T0 + H), '3', '1'], [String(T0), '2', '5']] };
+      },
+    });
+    const s = await fetchPerpDelta('BINANCE:BTCUSDT', { interval: '1h', now: T0 + 2 * H + 60_000 }, fetcher);
+    expect(seen).toContain('instId=BTC-USDT-SWAP');
+    expect(seen).toContain('period=1H');
+    expect(seen).toContain('unit=0');
+    expect(s.kind).toBe('perpDelta');
+    expect(s.source).toBe('okx');
+    expect(s.points).toEqual([
+      { t: T0 + H, v: 3 },
+      { t: T0 + 2 * H, v: -2 },
+    ]);
+  });
+
+  it('uses UTC-aligned OKX periods for daily and longer charts, with calendar month ends', () => {
+    expect(takerPeriodFor('1m')).toBe('5m');
+    expect(takerPeriodFor('4h')).toBe('4H');
+    expect(takerPeriodFor('1D')).toBe('1Dutc');
+    expect(takerPeriodFor('3M')).toBe('1Mutc');
+    expect(takerPeriodEnd(Date.UTC(2026, 1, 1), '1Mutc')).toBe(Date.UTC(2026, 2, 1));
+    expect(takerPeriodEnd(T0, '1H')).toBe(T0 + H);
+  });
+
+  it('returns empty series with a note for non-crypto symbols', async () => {
+    const spot = await fetchSpotDelta('AAPL', {}, mockFetch({}));
+    const perp = await fetchPerpDelta('AAPL', {}, mockFetch({}));
+    expect(spot.points).toEqual([]);
+    expect(spot.note).toMatch(/crypto/i);
+    expect(perp.points).toEqual([]);
+    expect(perp.note).toMatch(/crypto/i);
   });
 });

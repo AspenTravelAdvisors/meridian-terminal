@@ -90,7 +90,7 @@ export async function health(): Promise<{ ok: boolean; analyst: string; provider
   }
 }
 
-export type PositioningKind = 'funding' | 'openInterest' | 'longShort' | 'shortInterest' | 'daysToCover';
+export type PositioningKind = 'funding' | 'openInterest' | 'longShort' | 'shortInterest' | 'daysToCover' | 'spotDelta' | 'perpDelta';
 
 export interface PositioningSeriesDto {
   kind: string;
@@ -102,7 +102,7 @@ export interface PositioningSeriesDto {
   serverTime?: number;
 }
 
-/** Free positioning feeds: OKX funding/OI/L-S for crypto, FINRA short interest for US equities. */
+/** Free positioning feeds: OKX funding/OI/L-S and Binance/OKX taker delta for crypto, FINRA short interest for US equities. */
 export async function fetchPositioningClient(
   symbol: string,
   kind: PositioningKind,

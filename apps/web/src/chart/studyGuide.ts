@@ -315,6 +315,18 @@ export const STUDY_GUIDE: Record<string, StudyGuide> = {
     buy: 'Price holds above the point of control or the top of the value area, or rejects the bottom of the value area and turns up.',
     sell: 'Price falls back below the point of control or the bottom of the value area, or rejects the top of it and turns down.',
   },
+  'spot-cvd': {
+    plain:
+      'Who is in a hurry on the spot market. Each bar adds the coins bought with market buy orders and subtracts the coins sold with market sell orders. A rising line means buyers are paying up; a falling line means sellers are hitting bids. Spot buying is real demand, not leverage.',
+    buy: 'Price makes a new low but the spot CVD holds above its own low (selling is drying up), or spot CVD climbs while price stalls (absorption under the market).',
+    sell: 'Price makes a new high but the spot CVD stays below its own high: the rally is not backed by spot buyers.',
+  },
+  'perp-cvd': {
+    plain:
+      'The same buyer-versus-seller tally on crypto perpetual futures, where most leverage lives. Compare it with Spot CVD: a move driven by perps alone, with spot not joining, is more likely to reverse.',
+    buy: 'Price makes a new low but the perp CVD does not (shorts are no longer pressing), especially while spot CVD is rising.',
+    sell: 'Price makes a new high but the perp CVD does not, or perp CVD surges while spot CVD falls: leveraged longs chasing without spot demand.',
+  },
   'funding-rate': {
     plain:
       'What crypto futures traders pay each other to stay long or short. Very positive means longs are crowded; very negative means shorts are crowded. Crowded trades tend to unwind.',

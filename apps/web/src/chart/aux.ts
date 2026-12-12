@@ -1,5 +1,5 @@
 import { INTERVAL_MS, type Interval } from '@meridian/data';
-import { type Bar, alignByTime, alignEvents, alignHTF, bucketEvents, getStudy } from '@meridian/engine';
+import { type Bar, alignByTime, alignEvents, alignHTF, bucketEvents, getStudy, sumEvents } from '@meridian/engine';
 import { useEffect, useState } from 'react';
 import { getBarsCached } from '../data/useBars';
 import { compute } from '../engine/compute';
@@ -18,7 +18,12 @@ const POSITIONING_AUX: Record<string, PositioningKind> = {
   longShort: 'longShort',
   shortInterest: 'shortInterest',
   daysToCover: 'daysToCover',
+  spotDelta: 'spotDelta',
+  perpDelta: 'perpDelta',
 };
+
+/** Per-bucket flows (CVD taker delta) are summed into bars; every other positioning feed is a step series. */
+const FLOW_AUX = new Set<string>(['spotDelta', 'perpDelta']);
 
 /**
  * Auxiliary series for studies that need them (benchmark closes for RS/correlation, higher-timeframe
@@ -62,7 +67,8 @@ export function useAux(symbol: string, cfgs: StudyInstanceCfg[], bars: Bar[], in
           if (w.kind === 'htf') Object.assign(out, await htfSequential(symbol, interval, bars));
           if (w.kind === 'positioning' && w.auxName && w.posKind) {
             const series = await fetchPositioningClient(symbol, w.posKind, { interval, from: first });
-            out[w.auxName] = Array.from(alignEvents(bars, INTERVAL_MS[interval], series.points));
+            const align = FLOW_AUX.has(w.auxName) ? sumEvents : alignEvents;
+            out[w.auxName] = Array.from(align(bars, INTERVAL_MS[interval], series.points));
           }
           if (w.kind === 'news') {
             const ms = INTERVAL_MS[interval];
