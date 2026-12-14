@@ -8,7 +8,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBars } from '../data/useBars';
 import { EngineClient } from '../engine/engineClient';
 import { runScriptSandboxed } from '../engine/script';
-import { fmtPrice, fmtTime, fmtVol } from '../lib/format';
+import { fmtCompact, fmtPrice, fmtTime, fmtVol } from '../lib/format';
 import { useDrawings, useJournal, useScripts, useSettings, useUi, useWorkspace } from '../state/store';
 import type { Drawing, PaneConfig, StudyInstanceCfg, TfBucket } from '../state/types';
 import { useAux } from './aux';
@@ -63,7 +63,7 @@ export const ChartPane = memo(function ChartPane({ pane, active, solo }: { pane:
   const cfgs = useMemo(() => pane.studies.filter((s) => s.visible && s.visibility[bucket] !== false), [pane.studies, bucket]);
   const engineStudies = useMemo(() => cfgs.filter((c) => c.id !== 'script' && getStudy(c.id)).map((c) => ({ key: c.uid, id: c.id, cfg: c.cfg })), [cfgs]);
   const studiesKey = JSON.stringify(engineStudies);
-  const aux = useAux(pane.symbol, cfgs, effective, pane.interval);
+  const aux = useAux(pane.symbol, cfgs, effective, pane.interval, pane.adjust);
 
   // ── engine worker: full load vs incremental append ─────────────────────
   const [rawResults, setResults] = useState<StudyResult[]>([]);
@@ -791,7 +791,7 @@ function Legend({ surface: p, i, paneTops, solo, setSolo }: { surface: SurfacePr
         ? r.outputs
             .filter((o) => (o.kind === 'line' && (o as { render?: string }).render !== 'level') || o.kind === 'histogram')
             .slice(0, 5)
-            .map((o) => ({ id: o.id, v: r.lines[o.id]?.[i] }))
+            .map((o) => ({ id: o.id, v: r.lines[o.id]?.[i], compact: o.kind === 'line' && o.format === 'compact' }))
             .filter((x) => x.v !== undefined && Number.isFinite(x.v))
         : [];
     const err = (r as (StudyResult & { error?: string }) | undefined)?.error ?? sp?.error;
@@ -808,7 +808,7 @@ function Legend({ surface: p, i, paneTops, solo, setSolo }: { surface: SurfacePr
         {r?.provisional && <span className="rounded bg-raised px-1 text-[9px] uppercase tracking-wide text-warn" title="Forming bar — counts are provisional until the bar closes">prov</span>}
         {err && <span className="text-danger" title={err}>⚠</span>}
         {vals.map((x) => (
-          <span key={x.id} className="tabular-nums text-dim">{c.id === 'volume' ? fmtVol(Math.abs(x.v!)) : fmtPrice(x.v!)}</span>
+          <span key={x.id} className="tabular-nums text-dim">{c.id === 'volume' ? fmtVol(Math.abs(x.v!)) : x.compact ? fmtCompact(x.v!) : fmtPrice(x.v!)}</span>
         ))}
         {soloed ? (
           // soloed: the controls become labelled chips, big enough to hit on a phone

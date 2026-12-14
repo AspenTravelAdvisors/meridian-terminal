@@ -21,6 +21,7 @@ export type Category =
   | 'Ichimoku'
   | 'Meridian'
   | 'Cycles'
+  | 'Fundamentals'
   | 'Custom';
 
 /** Semantic colour roles resolved by the theme (and the colorblind-safe palette). */
@@ -53,6 +54,8 @@ export interface LineOutput {
   /** Label printed at the right end of level segments. */
   label?: string;
   hiddenByDefault?: boolean;
+  /** 'compact' prints large values as 4.86T / 312.5B / 1.2M on the price axis and in the legend (market cap). */
+  format?: 'compact';
 }
 
 export interface HistogramOutput {

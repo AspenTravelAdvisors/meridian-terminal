@@ -46,6 +46,10 @@ fixtures/           Golden-reference fixtures (hand-computed today; reference CS
   contact, so filings are on only when `SEC_USER_AGENT` is set; the ticker→CIK table is cached per server instance for a
   day. Served at `GET /api/news` (CDN-cached for an hour) and placed on bars as study aux (`bucketEvents`). The chart adds
   the headlines to the News study's marker tooltips (`apps/web/src/chart/news.ts`), since the engine only sees weights.
+- `fundamentals.ts` turns SEC EDGAR XBRL company facts into point-in-time series (TTM diluted EPS, cover-page shares,
+  TTM revenue, stockholders' equity), each counting from the close of the trading day after its filing, on today's share basis
+  with Yahoo's split history. Same `SEC_USER_AGENT` rule as news. Served at `GET /api/fundamentals` (CDN-cached for 6 h)
+  and aligned onto bars as aux for the Valuation study (`alignEvents`). See `INDICATORS.md` §15.
 - `sessions.ts` derives exchange calendars from rules (the NYSE holiday rules include an Easter computation).
   `transform.ts` does session-anchored resampling, Heikin Ashi, Renko, range bars, split/dividend adjustment and live-bar
   merging.

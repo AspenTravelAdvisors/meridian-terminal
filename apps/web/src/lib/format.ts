@@ -12,6 +12,12 @@ export function fmtVol(v: number): string {
   const a = Math.abs(v);
   return a >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : a >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : a >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : v.toFixed(0);
 }
+/** Large values with a T / B / M / K suffix (market cap on a chart axis). */
+export function fmtCompact(v: number): string {
+  if (!Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  return a >= 1e12 ? `${(v / 1e12).toFixed(2)}T` : a >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : a >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : a >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : v.toFixed(2);
+}
 export function fmtTime(t: number, intraday: boolean, tz?: string): string {
   const o: Intl.DateTimeFormatOptions = intraday ? { year: '2-digit', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false } : { year: 'numeric', month: 'short', day: '2-digit' };
   try {

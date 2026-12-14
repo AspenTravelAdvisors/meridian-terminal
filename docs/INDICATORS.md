@@ -559,4 +559,39 @@ average spacing of the last year of bars. *Draw on chart* writes the chosen leng
 active chart (same log setting and trend cutoff); *Draw with test* also sets `testBars` to the panel's test share. The
 study refits on the bars the chart has loaded, so its phases and r² can differ slightly from the panel's.
 
+## §15. Valuation (`valuation`, SEC fundamentals)
+Not derived from OHLC alone. The chart loads point-in-time fundamentals from `GET /api/fundamentals` (SEC EDGAR XBRL
+company facts, free; needs `SEC_USER_AGENT` on the server) and aligns them onto bars with `alignEvents`. The study divides
+or multiplies the bar's close by them. Without aux it draws nothing. US stocks that file in us-gaap only; crypto, ETFs and
+IFRS filers get an empty series with a note.
+
+| Metric | Formula | Blank when |
+|---|---|---|
+| `pe` | close ÷ TTM diluted EPS | EPS ≤ 0 |
+| `earningsYield` | 100 × TTM diluted EPS ÷ close | never (negative when the company loses money) |
+| `marketCap` | close × shares outstanding | no share count |
+| `ps` | close × shares ÷ TTM revenue | revenue ≤ 0 |
+| `pb` | close × shares ÷ stockholders' equity | equity ≤ 0 |
+
+`avgLength` (0 = off) adds a moving average of the plotted values (e.g. 1260 daily bars ≈ 5 years).
+
+**Building the series (`packages/data/src/fundamentals.ts`):**
+- *Point-in-time.* A value counts from 21:00 UTC the day after its filing date (`knownAt`). That is after the next
+  session's close, because daily bars are stamped at the open and `alignEvents` lets a bar see events up to its stamp
+  + 24 h. A filing made after the close therefore never reaches its own day's bar, and intraday bars see it a session
+  late. A later filing that restates a period replaces it only from that later filing on.
+- *TTM.* Latest fiscal year (350–380 days) + the year-to-date period that starts right after it − the same year-to-date a
+  year earlier (±10 days). Without a later year-to-date, or without the comparable, the fiscal year alone.
+- *Tags.* EPS: `EarningsPerShareDiluted`, then `…BasicAndDiluted`, then `…Basic`. Revenue: `Revenues`, then the
+  ASC 606 and older sales tags. Equity: `StockholdersEquity`, then the variant including non-controlling interest. A
+  lower tag only fills periods no higher tag reported. Shares: the cover-page `dei:EntityCommonStockSharesOutstanding`
+  (share classes on one filing summed), else `us-gaap:CommonStockSharesOutstanding`.
+- *Splits.* Values are put on today's share basis using Yahoo's split history. A filing reflects splits on or before its
+  filing date; EPS is divided, and shares multiplied, by the splits after it. On an unadjusted chart (`adjust: none`) the
+  client puts each bar back on its own date's basis. Dividend adjustment (`adjust: all`) lowers past closes, so past
+  ratios read slightly low there.
+
+Not covered: forward (estimate-based) P/E, ADR share ratios (a foreign filer's ADR price × its ordinary-share count is
+not its market cap), non-USD reporters.
+
 Every study in this file must appear in the Studies dialog with Inputs generated from its Zod schema and documented ⚠ VERIFY knobs.

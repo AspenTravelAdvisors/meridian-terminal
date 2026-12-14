@@ -55,6 +55,16 @@ async function chart(ticker: string, params: string, fetcher: typeof fetch, sign
   throw last;
 }
 
+/** Full split history for a ticker (one small quarterly-bar request). Ratio = new shares per old share. */
+export async function yahooSplits(ticker: string, fetcher: typeof fetch, signal?: AbortSignal): Promise<{ t: number; ratio: number }[]> {
+  const j = await chart(ticker, 'range=max&interval=3mo&events=split', fetcher, signal);
+  const splits = j.chart.result?.[0]?.events?.splits ?? {};
+  return Object.values(splits)
+    .map((s) => ({ t: s.date * 1000, ratio: s.numerator / (s.denominator || 1) }))
+    .filter((s) => Number.isFinite(s.t) && s.ratio > 0 && Number.isFinite(s.ratio))
+    .sort((a, b) => a.t - b.t);
+}
+
 export function parseYahooChart(j: YChart, interval: Interval, now: number) {
   const r = j.chart.result?.[0];
   if (!r) throw new ProviderError('yahoo', 'empty result', 404);

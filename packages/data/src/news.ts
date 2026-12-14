@@ -107,7 +107,8 @@ export function resetSecCache(): void {
   cikCache = null;
 }
 
-async function cikFor(ticker: string, ua: string, fetcher: typeof fetch, now: number, signal?: AbortSignal): Promise<number | null> {
+/** SEC central index key for a ticker (the ticker table is cached for a day), or null when it is not an SEC registrant. */
+export async function cikFor(ticker: string, ua: string, fetcher: typeof fetch, now: number, signal?: AbortSignal): Promise<number | null> {
   if (!cikCache || now - cikCache.at > DAY) {
     const j = await getJson<Record<string, { cik_str: number; ticker: string }>>('sec', `${SEC_WWW}/files/company_tickers.json`, fetcher, {
       headers: { 'User-Agent': ua },

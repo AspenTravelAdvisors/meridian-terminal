@@ -1,9 +1,9 @@
-import { INTERVAL_MS, type Interval } from '@meridian/data';
+import { type AdjustMode, INTERVAL_MS, type Interval, splitFactorAfter } from '@meridian/data';
 import { type Bar, alignByTime, alignEvents, alignHTF, bucketEvents, getStudy, sumEvents } from '@meridian/engine';
 import { useEffect, useState } from 'react';
 import { getBarsCached } from '../data/useBars';
 import { compute } from '../engine/compute';
-import { type NewsEventDto, type PositioningKind, fetchNewsClient, fetchPositioningClient } from '../lib/api';
+import { type FundamentalsDto, type NewsEventDto, type PositioningKind, fetchFundamentalsClient, fetchNewsClient, fetchPositioningClient } from '../lib/api';
 import type { StudyInstanceCfg } from '../state/types';
 
 const HIGHER: Partial<Record<Interval, Interval>> = { '1m': '15m', '5m': '1h', '15m': '4h', '30m': '4h', '1h': '1D', '4h': '1W', '1D': '1W', '1W': '1M', '1M': '3M' };
@@ -25,14 +25,20 @@ const POSITIONING_AUX: Record<string, PositioningKind> = {
 /** Per-bucket flows (CVD taker delta) are summed into bars; every other positioning feed is a step series. */
 const FLOW_AUX = new Set<string>(['spotDelta', 'perpDelta']);
 
+/** Valuation study aux columns → the `/api/fundamentals` series behind each. */
+const FUNDAMENTAL_AUX = { epsTtm: 'epsTtm', sharesOut: 'shares', revenueTtm: 'revenueTtm', bookEquity: 'equity' } as const;
+type FundamentalAux = keyof typeof FUNDAMENTAL_AUX;
+const isFundamentalAux = (n: string): n is FundamentalAux => n in FUNDAMENTAL_AUX;
+
 /**
  * Auxiliary series for studies that need them (benchmark closes for RS/correlation, higher-timeframe
  * Sequential counts for the confluence score, positioning feeds, news events), aligned onto the pane's bars WITHOUT
  * look-ahead. `notes` holds the news events of each bar that has any, for the News study's marker tooltips.
  */
-export function useAux(symbol: string, cfgs: StudyInstanceCfg[], bars: Bar[], interval: Interval): AuxState {
+export function useAux(symbol: string, cfgs: StudyInstanceCfg[], bars: Bar[], interval: Interval, adjust: AdjustMode = 'split'): AuxState {
   const [aux, setAux] = useState<AuxState>({ aux: {}, key: '' });
-  const wants: { kind: 'benchmark' | 'htf' | 'positioning' | 'news'; symbol?: string; auxName?: string; posKind?: PositioningKind }[] = [];
+  const wants: { kind: 'benchmark' | 'htf' | 'positioning' | 'news' | 'fundamentals'; symbol?: string; auxName?: string; posKind?: PositioningKind; names?: FundamentalAux[] }[] = [];
+  const fund = new Set<FundamentalAux>();
   for (const c of cfgs) {
     const def = getStudy(c.id);
     const names = def?.needsAux?.(c.cfg) ?? [];
@@ -43,7 +49,10 @@ export function useAux(symbol: string, cfgs: StudyInstanceCfg[], bars: Bar[], in
       if (pk) wants.push({ kind: 'positioning', auxName: n, posKind: pk });
     }
     if (names.some((n) => NEWS_AUX_NAMES.has(n))) wants.push({ kind: 'news' });
+    for (const n of names) if (isFundamentalAux(n)) fund.add(n);
   }
+  // one fundamentals request serves every Valuation instance on the pane
+  if (fund.size) wants.push({ kind: 'fundamentals', names: [...fund].sort() });
   const wantKey = JSON.stringify(wants);
   const n = bars.length;
   const first = bars[0]?.t;
@@ -70,6 +79,7 @@ export function useAux(symbol: string, cfgs: StudyInstanceCfg[], bars: Bar[], in
             const align = FLOW_AUX.has(w.auxName) ? sumEvents : alignEvents;
             out[w.auxName] = Array.from(align(bars, INTERVAL_MS[interval], series.points));
           }
+          if (w.kind === 'fundamentals' && w.names) Object.assign(out, fundamentalsColumns(bars, INTERVAL_MS[interval], await fetchFundamentalsClient(symbol), w.names, adjust));
           if (w.kind === 'news') {
             const ms = INTERVAL_MS[interval];
             const feed = await fetchNewsClient(symbol, { from: first, to: last + ms });
@@ -86,7 +96,7 @@ export function useAux(symbol: string, cfgs: StudyInstanceCfg[], bars: Bar[], in
       dead = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, wantKey, first, last, n, interval]);
+  }, [symbol, wantKey, first, last, n, interval, adjust]);
   return aux;
 }
 
@@ -100,6 +110,25 @@ export async function htfSequential(symbol: string, interval: Interval, bars: Ba
     htfSetup: Array.from(alignHTF(bars, INTERVAL_MS[interval], hb, INTERVAL_MS[hiv], lines.setup ?? [])),
     htfCountdown: Array.from(alignHTF(bars, INTERVAL_MS[interval], hb, INTERVAL_MS[hiv], lines.countdown ?? [])),
   };
+}
+
+/**
+ * Fundamentals columns for the Valuation study, carried forward from each filing (`alignEvents`, no look-ahead). The
+ * server puts per-share data on today's split-adjusted basis; on an unadjusted chart each bar is put back on the share
+ * basis of its own date.
+ */
+export function fundamentalsColumns(bars: Bar[], ms: number, f: FundamentalsDto, names: readonly FundamentalAux[], adjust: AdjustMode): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const name of names) {
+    const col = Array.from(alignEvents(bars, ms, f[FUNDAMENTAL_AUX[name]]));
+    if (adjust === 'none' && f.splits.length && (name === 'epsTtm' || name === 'sharesOut'))
+      for (let i = 0; i < col.length; i++) {
+        const k = splitFactorAfter(f.splits, bars[i].t);
+        col[i] = name === 'epsTtm' ? col[i] * k : col[i] / k;
+      }
+    out[name] = col;
+  }
+  return out;
 }
 
 export interface AuxState {

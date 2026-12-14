@@ -114,6 +114,30 @@ export async function fetchPositioningClient(
   return getJson(`/api/positioning?${q}`, { signal: opts.signal });
 }
 
+export interface FundamentalsDto {
+  symbol: string;
+  source: string;
+  name?: string;
+  epsTtm: { t: number; v: number }[];
+  shares: { t: number; v: number }[];
+  revenueTtm: { t: number; v: number }[];
+  equity: { t: number; v: number }[];
+  splits: { t: number; ratio: number }[];
+  notes: string[];
+}
+
+const fundamentalsCache = new Map<string, { at: number; p: Promise<FundamentalsDto> }>();
+
+/** SEC EDGAR fundamentals (point-in-time, today's share basis) for the Valuation study; cached for an hour per symbol. */
+export function fetchFundamentalsClient(symbol: string): Promise<FundamentalsDto> {
+  const hit = fundamentalsCache.get(symbol);
+  if (hit && Date.now() - hit.at < 3_600_000) return hit.p;
+  const p = getJson<FundamentalsDto>(`/api/fundamentals?symbol=${encodeURIComponent(symbol)}`);
+  p.catch(() => fundamentalsCache.delete(symbol));
+  fundamentalsCache.set(symbol, { at: Date.now(), p });
+  return p;
+}
+
 export interface NewsEventDto {
   t: number;
   scope: 'ticker' | 'industry' | 'market';

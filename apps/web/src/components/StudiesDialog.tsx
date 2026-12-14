@@ -19,6 +19,7 @@ const CAT_LABEL: Record<Category | 'Favorites' | 'Templates' | 'Scripts', string
   Momentum: 'Momentum',
   Volatility: 'Volatility',
   Volume: 'Volume',
+  Fundamentals: 'Fundamentals',
   Custom: 'Custom',
   Templates: 'Templates',
   Scripts: 'My scripts',

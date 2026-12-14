@@ -1,3 +1,4 @@
+import { resetSecCache } from '@meridian/data';
 import { describe, expect, it } from 'vitest';
 import { handle } from '../src';
 
@@ -82,6 +83,34 @@ describe('API', () => {
     expect(((await spot.json()) as { points: { v: number }[] }).points.map((p) => p.v)).toEqual([4]);
     const perp = await handle(new Request('http://localhost/api/positioning?symbol=BINANCE:BTCUSDT&kind=perpDelta&interval=1h'), env, fetcher);
     expect(((await perp.json()) as { points: { v: number }[]; source: string }).points.map((p) => p.v)).toEqual([3]);
+  });
+  it('serves point-in-time fundamentals from SEC company facts', async () => {
+    resetSecCache();
+    const facts = {
+      cik: 320193,
+      entityName: 'APPLE INC',
+      facts: {
+        dei: { EntityCommonStockSharesOutstanding: { units: { shares: [{ end: '2025-10-17', val: 15e9, accn: 'a', filed: '2025-10-31' }] } } },
+        'us-gaap': { EarningsPerShareDiluted: { units: { 'USD/shares': [{ start: '2024-09-29', end: '2025-09-27', val: 7.46, accn: 'a', filed: '2025-10-31' }] } } },
+      },
+    };
+    const fetcher = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes('company_tickers.json')) return new Response(JSON.stringify({ 0: { cik_str: 320193, ticker: 'AAPL' } }), { status: 200 });
+      if (url.includes('companyfacts/CIK0000320193.json')) return new Response(JSON.stringify(facts), { status: 200 });
+      if (url.includes('finance/chart/AAPL')) return new Response(JSON.stringify({ chart: { result: [{ meta: { symbol: 'AAPL' }, indicators: { quote: [{}] } }], error: null } }), { status: 200 });
+      return new Response('offline', { status: 503 });
+    }) as unknown as typeof fetch;
+    const r = await handle(new Request('http://localhost/api/fundamentals?symbol=AAPL'), { SEC_USER_AGENT: 'Meridian test contact@example.com' }, fetcher);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('cache-control')).toMatch(/s-maxage/);
+    const j = (await r.json()) as { epsTtm: { v: number }[]; shares: { v: number }[]; name: string };
+    expect(j.name).toBe('APPLE INC');
+    expect(j.epsTtm[0].v).toBe(7.46);
+    expect(j.shares[0].v).toBe(15e9);
+    const off = (await (await get('/api/fundamentals?symbol=AAPL')).json()) as { notes: string[] };
+    expect(off.notes.join(' ')).toMatch(/SEC_USER_AGENT/);
+    expect((await get('/api/fundamentals?symbol=%3Cx%3E')).status).toBe(400);
   });
   it('serves simulated bars in wire format with CDN caching', async () => {
     const r = await get('/api/bars?symbol=SIM:DEMO&interval=1D&limit=50');

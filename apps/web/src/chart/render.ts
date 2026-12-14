@@ -27,6 +27,7 @@ import { dropFailedRuns } from './labels';
 import { TEXT_FONT, groupKey, shown, styleGroupsOf, tint } from './styleElements';
 import type { TimeMap } from './timeMap';
 import { RIGHT_MARGIN } from './viewport';
+import { fmtCompact } from '../lib/format';
 
 export interface ChartTheme {
   bg: string;
@@ -342,7 +343,18 @@ export class StudyRenderer {
               pane,
             );
           });
-          s.applyOptions(o.kind === 'line' ? { color, lineWidth: ((st.width ?? lo.width ?? 1) + (soloed ? 1 : 0)) as 1, lastValueVisible: pane > 0 && !faded, ...lineLook } : { color });
+          s.applyOptions(
+            o.kind === 'line'
+              ? {
+                  color,
+                  lineWidth: ((st.width ?? lo.width ?? 1) + (soloed ? 1 : 0)) as 1,
+                  lastValueVisible: pane > 0 && !faded,
+                  ...lineLook,
+                  // re-applied every render: a reused series follows a study whose metric changed its format
+                  priceFormat: lo.format === 'compact' ? { type: 'custom', formatter: fmtCompact, minMove: 0.01 } : { type: 'price', precision: 2, minMove: 0.01 },
+                }
+              : { color },
+          );
           firstSeries ??= s;
           const vals = r.lines[o.id];
           if (o.kind === 'histogram' || (isVol && o.id === 'vol')) {

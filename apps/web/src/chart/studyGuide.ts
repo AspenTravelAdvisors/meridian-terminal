@@ -349,6 +349,12 @@ export const STUDY_GUIDE: Record<string, StudyGuide> = {
     buy: 'Shares short drop sharply (bears giving up), or high days-to-cover while price starts rising (squeeze fuel).',
     sell: 'Shares short rise sharply: more traders are betting on a fall.',
   },
+  valuation: {
+    plain:
+      'What the market pays for the company, from its SEC filings: P/E (price ÷ last twelve months of earnings per share), earnings yield, market cap, price/sales or price/book. US stocks only.',
+    buy: 'Valuation near the low end of its own history (below its long average) while exhaustion studies point up: cheap and turning.',
+    sell: 'Valuation stretched far above its own average while exhaustion studies point down: expensive and tiring.',
+  },
   'pivot-points': {
     plain: 'Support and resistance levels worked out from the prior period’s high, low and close. P is the centre; R levels sit above, S levels below.',
     buy: 'Price holds above P, or bounces off S1 or S2. A close above R1 is a breakout.',

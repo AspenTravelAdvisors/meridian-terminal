@@ -494,7 +494,9 @@ regression channel, Bollinger, Keltner, Donchian, ATR, historical volatility, RS
 Williams %R, ROC, MFI, OBV, Chaikin Money Flow, A/D line, Volume, session volume profile, relative strength vs. a benchmark,
 correlation, and six **positioning** studies (Studies → Volume): Perp Funding Rate, Perp Open Interest, Perp Long/Short
 Ratio (crypto, free OKX feeds), Spot CVD and Perp CVD (aggressive buying minus selling on Binance spot and OKX perps)
-and Equity Short Interest / days to cover (US equities, free FINRA snapshots).
+and Equity Short Interest / days to cover (US equities, free FINRA snapshots). Under
+Studies → Fundamentals, **Valuation** plots P/E, earnings yield, market cap, price/sales or price/book for US stocks from
+SEC filings, each filing counting from the day after it was filed (needs `SEC_USER_AGENT`, like company news).
 
 How they complement the DeMark-style set: use a **trend filter** (200-period MA, Supertrend, ADX, or the Ichimoku cloud) to
 decide *which direction of exhaustion matters*. Use **volatility** (ATR, Bollinger width) to size stops. Use **volume** (OBV,

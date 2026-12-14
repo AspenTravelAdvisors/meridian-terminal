@@ -20,6 +20,7 @@ import { cci, macd, mfi, roc, rsi, stochastic, stochRsi, williamsR } from './stu
 import { correlation, linreg, pivotPoints, relativeStrength, zigzag } from './studies/std/structure';
 import { adx, atr, bollinger, donchian, historicalVolatility, keltner, psar, supertrend } from './studies/std/volatility';
 import { fundingRate, longShortRatio, openInterest, shortInterest } from './studies/std/positioning';
+import { valuation } from './studies/std/valuation';
 import { adLine, cmf, obv, sessionVolumeProfile, volume } from './studies/std/volume';
 import { perpCvd, spotCvd } from './studies/std/cvd';
 import { newsEvents } from './studies/std/news';
@@ -93,6 +94,7 @@ export const STUDIES: AnyStudyDef[] = [
   openInterest,
   longShortRatio,
   shortInterest,
+  valuation,
   pivotPoints,
   zigzag,
   linreg,
@@ -103,7 +105,7 @@ export const STUDIES: AnyStudyDef[] = [
 
 export const STUDY_MAP: Record<string, AnyStudyDef> = Object.fromEntries(STUDIES.map((s) => [s.id, s]));
 
-export const CATEGORIES: Category[] = ['DeMark', 'Meridian', 'Cycles', 'Ichimoku', 'Trend', 'Momentum', 'Volatility', 'Volume', 'Custom'];
+export const CATEGORIES: Category[] = ['DeMark', 'Meridian', 'Cycles', 'Ichimoku', 'Trend', 'Momentum', 'Volatility', 'Volume', 'Fundamentals', 'Custom'];
 
 export function getStudy(id: string): AnyStudyDef | undefined {
   return STUDY_MAP[id];

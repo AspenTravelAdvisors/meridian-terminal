@@ -168,6 +168,9 @@ const OUTPUTS: Record<string, string> = {
   'short-interest:dtc':
     'FINRA days to cover: shares short ÷ average daily volume. Higher means a larger short book relative to trading.',
   'short-interest:chg': 'Percent change in shares short between FINRA settlement dates (twice monthly).',
+  'valuation:value':
+    'Valuation from SEC filings and the close: P/E (TTM diluted EPS), earnings yield, market cap, price/sales or price/book. Each filing counts from the close of the trading day after it was filed.',
+  'valuation:avg': 'Moving average of the plotted valuation, for comparing today with its own history.',
   'news-events:news': 'Which news scopes qualified on this bar: 1 company + 2 industry + 4 market-wide. Negative when the nearby price flip turned down.',
 };
 
