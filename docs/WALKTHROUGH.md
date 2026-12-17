@@ -498,6 +498,17 @@ and Equity Short Interest / days to cover (US equities, free FINRA snapshots). U
 Studies → Fundamentals, **Valuation** plots P/E, earnings yield, market cap, price/sales or price/book for US stocks from
 SEC filings, each filing counting from the day after it was filed (needs `SEC_USER_AGENT`, like company news).
 
+**Elliott Wave (multi-degree)** (Studies → Trend) counts waves at up to three sizes at once. The largest waves are
+labelled I–V then A–B–C (amber). Each is counted again inside itself, (1)–(5) or (A)–(B)–(C) (blue), and again,
+i–v or a–b–c (violet). Waves with the trend (1, 3, 5, A, C) split into five, corrections (2, 4, B) into three. Labels for
+the same pivot stack outwards, smallest nearest the bar, so the end of wave III also reads (5) and v. The largest degree
+uses D-Wave's machine on a 34/21/13 ladder, the smaller ones 13/8/5 and 5/3/2. With **Elliott's rules** on (default), a
+wave 4 that dips into wave 1's range, or a wave 5 that would leave wave 3 the shortest, re-labels the count rather than
+breaking a rule. For the wave still forming at each degree, dotted **projections** mark the usual Fibonacci targets
+(for example wave 3 at 1, 1.618 and 2.618 × wave 1, or wave 4 at 23.6–50 % of wave 3), with their prices. A dashed
+**invalidation** line marks where that count would be proven wrong. The status chip reads the position from largest to
+smallest, e.g. `EW III › (3) › iii`. Labels, ladders and ratio sets are all inputs. Rules are in `INDICATORS.md` §16.
+
 How they complement the DeMark-style set: use a **trend filter** (200-period MA, Supertrend, ADX, or the Ichimoku cloud) to
 decide *which direction of exhaustion matters*. Use **volatility** (ATR, Bollinger width) to size stops. Use **volume** (OBV,
 CMF, the profile) to check whether a move had participation. Use **positioning** to see whether leverage is crowded the same

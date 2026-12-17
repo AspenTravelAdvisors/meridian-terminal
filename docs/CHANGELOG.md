@@ -12,6 +12,13 @@
   dashed crosshair. Meridian keeps its own mark and icon set.
 
 ### Added
+- **Elliott Wave (multi-degree)** (Studies → Trend). A mechanical Elliott count at up to three degrees, I–V › (1)–(5) ›
+  i–v, with A–B–C corrections and each wave subdivided into five or three inside its own pivots. Elliott's rules (wave 4
+  clear of wave 1, wave 3 never the shortest) re-label the count when broken. For the wave still forming at each degree it
+  draws Fibonacci targets with prices and an invalidation level. Labels, ladders and ratios are inputs; signals `EW_*` come
+  from the largest degree. The D-Wave machine is shared, with D-Wave's own behaviour unchanged. Pivot paths can now start
+  a new piece mid-path (`Pivot.start`) and segment labels can carry their price (`Segment.price`). Rules in
+  `INDICATORS.md` §16.
 - **Spot CVD and Perp CVD** (Studies → Volume, crypto). Cumulative volume delta: aggressive (taker) buying minus
   selling, in coins. Spot reads Binance spot klines; Perp reads OKX swap taker volume. Display the running total or each
   bar's delta, reset it every UTC day / week / month, add an MA, and get bull / bear divergence signals when price makes
