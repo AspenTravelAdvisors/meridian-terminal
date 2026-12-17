@@ -594,4 +594,85 @@ IFRS filers get an empty series with a note.
 Not covered: forward (estimate-based) P/E, ADR share ratios (a foreign filer's ADR price × its ordinary-share count is
 not its market cap), non-USD reporters.
 
+## §16. Elliott Wave, multi-degree (`elliott-wave`, Meridian original) [MED]
+A mechanical Elliott wave count at up to three degrees of trend at once, with Fibonacci projections for the wave that is
+still forming. It is not a DeMark study. It reuses the §3 wave machine (N-bar highs and lows, shift-right rules, `+`
+first-recognition marks) and adds Elliott's hard rules and the nesting of degrees.
+
+**Degrees and ladders.** Degree 0 is the largest. Each degree runs the §3 machine on the 21/13/8/21/13/21/13/8/21 ladder
+scaled by `topScale × degreeRatio^d`, rounded, with a minimum of 2. The defaults (`topScale` 1.618, `degreeRatio` 0.382)
+give 34/21/13 for degree 0, 13/8/5 for degree 1 and 5/3/2 for degree 2. `degrees` (1–3, default 3) sets how many are shown.
+`basis` and `nBarTest` work as in §3.
+
+**Largest degree.** Runs on every bar, as the up and the down sequence of §3 (with `cLabel: untilWave3`). `direction`
+(`auto` default, `up`, `down`) picks the sequence drawn; `auto` takes the further-advanced one, as D-Wave's `auto` does.
+The last `keepCompleted` (default 2) completed sequences stay drawn and are subdivided too.
+
+**Subdividing a wave (degrees 1 and 2).** Every wave of a degree is counted again at the next degree down, over the bars
+from the wave's start pivot to its end pivot. For the wave still forming, the count runs to the last bar.
+- The smaller count starts at the larger wave's start pivot and runs in that wave's direction. Its origin is fixed there and
+  moves only to a lower low (higher high for a down wave). No N-bar low test moves it.
+- **A subdivision never restarts.** Where §3 would lock a wave C (a finished five, then a three whose C breaks wave A) and
+  start a new sequence, the smaller count instead folds. Its wave-5 peak becomes wave 1 and the C low becomes wave 2, and
+  the count goes on: a five followed by a three make waves 1 and 2 of the next larger degree. A C beyond the anchor
+  restarts the count, as in §3.
+- **Five or three.** Waves 1, 3, 5, A and C split into five (1-2-3-4-5). Waves 2, 4 and B split into three (a-b-c). This
+  is the zigzag pattern (5-3-5), the most common correction. Inside a three, a and c split into five and b into three.
+- **Five-wave subdivision.** Shows the smaller waves 1 to 5 the machine finds. Anything past its wave 5 is dropped: a forming
+  wave whose subdivision already shows a completed 5 is drawn as complete. A finished wave whose smaller count stopped
+  at 1 has no subdivision drawn. One that stopped at 3 is drawn as 1-2-3, so the chart shows it did not split into five.
+- **Three-wave subdivision.** a is the smaller count's wave 1 and b its wave 2. c is the end of the larger wave once the
+  smaller count reaches its wave 3. For a forming wave, c is the latest extreme past b.
+- In a finished wave the last smaller pivot is placed on the larger wave's end pivot, and every smaller label is locked.
+- Signals come from the largest degree only (`EW_1_START`, `EW_3_START`, `EW_5_START`, `EW_5_COMPLETE`, `EW_C_LOCKED`
+  and the `EW_DOWN_*` mirrors), at the same bars as the §3 events.
+
+**Elliott's rules** (`strictRules`, default on; applies at every degree). §3 already enforces that wave 2 may not pass the
+start of wave 1. Strict mode adds two:
+- *Wave 4 may not enter wave 1's range.* If wave 4's low goes below wave 1's peak (still above wave 2), re-evaluate
+  exactly as §3 does when wave 4 undercuts wave 2. The old wave 3 peak becomes wave 1 and the wave-4 low becomes wave 2.
+  The same applies on the bar wave 4 would begin.
+- *Wave 3 may not be the shortest.* If wave 3 is shorter than wave 1, wave 5 may not grow longer than wave 3. When it
+  does, the old 3 becomes wave 1, the old 4 wave 2, and the advance in progress becomes wave 3. Lengths are measured on
+  the `basis` prices.
+Diagonals, which may break the overlap rule, are not recognised.
+
+**Labels** (`notation0`, `notation1`, `notation2`), one per degree, in the usual degree notation:
+| Choice | Impulse | Correction |
+|---|---|---|
+| `roman` (degree 0 default) | I II III IV V | A B C |
+| `circled` | ① ② ③ ④ ⑤ | Ⓐ Ⓑ Ⓒ |
+| `paren` (degree 1 default) | (1) (2) (3) (4) (5) | (A) (B) (C) |
+| `arabic` | 1 2 3 4 5 | A B C |
+| `romanParen` | (i) (ii) (iii) (iv) (v) | (a) (b) (c) |
+| `romanLower` (degree 2 default) | i ii iii iv v | a b c |
+
+The status chip names the position from largest to smallest degree, e.g. `III › (3) › iii`.
+
+**Projections** (`projections`: `all` default, `largest`, `smallest`, `off`). Each degree gets projections for the wave still
+forming. The developing wave of degree 0 is its sequence's current phase. For a smaller degree it is the last wave of the
+subdivision of the larger forming wave. Ratios are comma-separated inputs. `S` is the start of the sequence (for a
+three-wave subdivision, the start of a) and `Pk` the end of wave k. Differences are signed, so one formula serves up and
+down sequences: a retracement of a wave runs back toward its start, and a projection repeats a wave's length from an anchor.
+| Forming wave | Targets (default ratios) | Invalidation |
+|---|---|---|
+| 2 | `P1 − r·(P1 − S)`, r ∈ `r2` (0.5, 0.618) | `S` |
+| 3 | `P2 + k·(P1 − S)`, k ∈ `r3` (1, 1.618, 2.618) | `P2` |
+| 4 | `P3 − r·(P3 − P2)`, r ∈ `r4` (0.236, 0.382, 0.5) | `P1` (strict) or `P2` |
+| 5 | `P4 + k·(P1 − S)`, k ∈ `r5` (0.618, 1, 1.618) | `P4` |
+| A | `P5 − r·(P5 − S)`, r ∈ `rA` (0.382, 0.5, 0.618) | `P5` |
+| B | `PA − r·(PA − P5)`, r ∈ `rB` (0.5, 0.618, 0.786) | `P5` |
+| C | `PB + k·(PA − P5)`, k ∈ `rC` (1, 1.618) | `P5` |
+| b | `Pa − r·(Pa − S)`, r ∈ `rB` | `S` |
+| c | `Pb + k·(Pa − S)`, k ∈ `rC` | `Pb` |
+
+While a correction (2, 4, B or b) is forming, the next wave's targets are also drawn, measured from the correction's current extreme. Each target is a
+dotted level from its anchor to `projBars` (default 20) bars past the last bar, labelled with the wave, the ratio and the
+price. Targets past zero are dropped. Invalidation is a dashed level (`showInvalidation`, default on): price past it
+means the count changes.
+These are the usual Fibonacci guidelines for wave relationships. They are not rules, and the count may shift before any
+of them is reached.
+
+---
+
 Every study in this file must appear in the Studies dialog with Inputs generated from its Zod schema and documented ⚠ VERIFY knobs.

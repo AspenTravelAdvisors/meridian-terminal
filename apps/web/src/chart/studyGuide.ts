@@ -365,6 +365,12 @@ export const STUDY_GUIDE: Record<string, StudyGuide> = {
     buy: 'A confirmed swing low that is higher than the last one: higher lows build an uptrend.',
     sell: 'A confirmed swing high that is lower than the last one: lower highs build a downtrend.',
   },
+  'elliott-wave': {
+    plain:
+      'Counts the market’s swings as Elliott waves at up to three sizes at once: big waves I to V (then A-B-C), each split into medium waves (1) to (5), each split again into small waves i to v. Waves that go with the trend split into five, corrections into three (a-b-c). Dotted lines are Fibonacci targets for the wave still forming; the dashed line is where that count would be proven wrong.',
+    buy: 'In an up count: wave 2 or 4 holding at its usual retracement (50–61.8% for 2, about 38% for 4) above its invalidation line, so wave 3 or 5 can start; or a down count finishing wave 5 or C near its targets.',
+    sell: 'In an up count: wave 5 or C reaching its targets (the advance may be complete), or price closing past the invalidation line. In a down count: wave 2 or 4 failing at its retracement.',
+  },
   linreg: {
     plain: 'The best straight line through recent closes, with bands around it. The slope shows the trend; the bands show how far price usually strays.',
     buy: 'Price at the lower band while the line slopes up: a pullback in an uptrend.',

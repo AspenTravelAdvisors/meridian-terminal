@@ -45,19 +45,19 @@ export const dwaveSchema = z.object({
 export type DWaveCfg = z.infer<typeof dwaveSchema>;
 
 /** A wave end (i, p) and where that wave was first recognised (fi, fp) before any shift to the right. */
-interface P {
+export interface P {
   i: number;
   p: number;
   fi: number;
   fp: number;
 }
-const NONE: P = { i: -1, p: NaN, fi: -1, fp: NaN };
+export const NONE: P = { i: -1, p: NaN, fi: -1, fp: NaN };
 /** a newly recognised wave end */
-const at = (i: number, p: number): P => ({ i, p, fi: i, fp: p });
+export const at = (i: number, p: number): P => ({ i, p, fi: i, fp: p });
 /** the same wave, its end shifted right to (i, p) */
-const mv = (pt: P, i: number, p: number): P => ({ i, p, fi: pt.fi, fp: pt.fp });
+export const mv = (pt: P, i: number, p: number): P => ({ i, p, fi: pt.fi, fp: pt.fp });
 
-interface Seq {
+export interface Seq {
   phase: number; // 0 seek, 1..5 waves, 6=A, 7=B, 8=C
   o: P;
   w1: P;
@@ -72,16 +72,26 @@ interface Seq {
   trailC: P;
   lastEvent: number;
   done: Pivot[][];
+  /**
+   * Options for studies that reuse this machine (Elliott Wave, INDICATORS §16); D-Wave sets none of them.
+   * strict: Elliott's rules that wave 4 may not enter wave 1's range and wave 3 may not be the shortest.
+   * anchored: the origin is fixed where the sequence was started (a subdivision of a larger wave) and only a lower low moves it.
+   * tag: signal-id prefix (default DWAVE) · name: Rule Inspector name (default D-Wave).
+   */
+  strict?: boolean;
+  anchored?: boolean;
+  tag?: string;
+  name?: string;
 }
 
 export interface DWaveState {
   seq: [Seq, Seq];
 }
 
-const newSeq = (): Seq => ({ phase: 0, o: NONE, w1: NONE, w2: NONE, w3: NONE, w4: NONE, w5: NONE, a: NONE, b: NONE, c: NONE, trailC: NONE, lastEvent: -1, done: [] });
+export const newSeq = (): Seq => ({ phase: 0, o: NONE, w1: NONE, w2: NONE, w3: NONE, w4: NONE, w5: NONE, a: NONE, b: NONE, c: NONE, trailC: NONE, lastEvent: -1, done: [] });
 
-const hiOf = (cfg: DWaveCfg, x: SeriesCtx, s: Sg, i: number) => (cfg.basis === 'close' ? mC(x, s, i) : mH(x, s, i));
-const loOf = (cfg: DWaveCfg, x: SeriesCtx, s: Sg, i: number) => (cfg.basis === 'close' ? mC(x, s, i) : mL(x, s, i));
+export const hiOf = (cfg: DWaveCfg, x: SeriesCtx, s: Sg, i: number) => (cfg.basis === 'close' ? mC(x, s, i) : mH(x, s, i));
+export const loOf = (cfg: DWaveCfg, x: SeriesCtx, s: Sg, i: number) => (cfg.basis === 'close' ? mC(x, s, i) : mL(x, s, i));
 
 /**
  * "N-bar high" (INDICATORS §3): by default at least as high as each of the previous N bars; the alternative test is
@@ -117,7 +127,7 @@ function pivotOf(pt: P, s: Sg, label: string, locked: boolean): Pivot {
   return pv;
 }
 
-function pivots(q: Seq, s: Sg): Pivot[] {
+export function pivots(q: Seq, s: Sg): Pivot[] {
   const out: Pivot[] = [];
   const add = (pt: P, label: string, lockedAt: number) => {
     if (pt.i < 0 || q.phase < lockedAt - 1) return;
@@ -137,7 +147,7 @@ function pivots(q: Seq, s: Sg): Pivot[] {
 
 function emitSig(q: Seq, x: SeriesCtx, w: Writer, i: number, up: boolean, id: string, bull: boolean): void {
   q.lastEvent = i;
-  w.signal(`DWAVE_${up ? '' : 'DOWN_'}${id}`, bull === up ? 'bull' : 'bear', x.c[i]);
+  w.signal(`${q.tag ?? 'DWAVE'}_${up ? '' : 'DOWN_'}${id}`, bull === up ? 'bull' : 'bear', x.c[i]);
 }
 
 function restartSeq(q: Seq, i: number, lo: number): void {
@@ -147,7 +157,7 @@ function restartSeq(q: Seq, i: number, lo: number): void {
   q.w1 = q.w2 = q.w3 = q.w4 = q.w5 = q.a = q.b = q.c = NONE;
 }
 
-function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, keep: number): void {
+export function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, keep: number): void {
   const hi = hiOf(cfg, x, s, i);
   const lo = loOf(cfg, x, s, i);
   const up = s > 0;
@@ -162,9 +172,9 @@ function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, 
 
   switch (q.phase) {
     case 0: {
-      if (nLow(cfg, x, s, i, cfg.lbOrigin) || (q.o.i >= 0 && lo < q.o.p)) q.o = at(i, lo);
+      if ((!q.anchored && nLow(cfg, x, s, i, cfg.lbOrigin)) || (q.o.i >= 0 && lo < q.o.p)) q.o = at(i, lo);
       const t = q.o.i >= 0 && i > q.o.i && nHigh(cfg, x, s, i, cfg.lbW1);
-      if (w.inspecting) w.inspect(`${up ? 'Up' : 'Down'} D-Wave: ${cfg.lbW1}-bar high after origin → wave 1`, t);
+      if (w.inspecting) w.inspect(`${up ? 'Up' : 'Down'} ${q.name ?? 'D-Wave'}: ${cfg.lbW1}-bar high after origin → wave 1`, t);
       if (t) {
         q.phase = 1;
         if (cfg.cLabel === 'trailExtreme') q.trailC = NONE; // the next sequence has begun → the previous C is final
@@ -207,8 +217,11 @@ function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, 
         q.w3 = NONE;
       } else if (nLow(cfg, x, s, i, cfg.lbW4)) {
         const confirmed = q.w3.p > q.w1.p;
-        if (w.inspecting) w.inspect(`${up ? 'Up' : 'Down'} D-Wave: wave 3 peak exceeds wave 1 peak`, confirmed);
-        if (confirmed) {
+        if (w.inspecting) w.inspect(`${up ? 'Up' : 'Down'} ${q.name ?? 'D-Wave'}: wave 3 peak exceeds wave 1 peak`, confirmed);
+        if (confirmed && q.strict && lo < q.w1.p) {
+          // Elliott (strict): wave 4 may not enter wave 1's range → the 1-2-3 was a larger wave 1, this low is its wave 2
+          reEvaluate(q, i, lo);
+        } else if (confirmed) {
           q.phase = 4;
           q.w4 = at(i, lo);
         } else {
@@ -219,7 +232,10 @@ function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, 
       break;
     case 4:
       if (lo < q.w4.p) q.w4 = mv(q.w4, i, lo);
-      if (q.w4.p < q.w2.p) {
+      if (q.strict && q.w4.p < q.w1.p && q.w4.p >= q.w2.p) {
+        // Elliott (strict): wave 4 entered wave 1's range → same re-evaluation as a wave-2 undercut
+        reEvaluate(q, q.w4.i, q.w4.p);
+      } else if (q.w4.p < q.w2.p) {
         // Wave 4 undercut wave 2 → wave 2 shifts right to wave 4's low and wave 1 to wave 3's peak (the highest high
         // since wave 1 began); re-evaluate from wave 2
         if (q.w4.p <= q.o.p) restartSeq(q, i, lo);
@@ -282,6 +298,15 @@ function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, 
       if (q.c.p < q.a.p) {
         // Wave C closes below wave A's low → C locked, wave 5 locked permanently; sequence complete.
         emitSig(q, x, w, i, up, 'C_LOCKED', false);
+        if (q.anchored && q.c.p > q.o.p) {
+          // a subdivision never restarts away from its anchor: a finished five and the three after it fold into waves 1
+          // and 2 (a five and a three are waves 1 and 2 one degree up), and the count goes on (INDICATORS §16)
+          q.w1 = mv(q.w1, q.w5.i, q.w5.p);
+          q.w2 = mv(q.w2, q.c.i, q.c.p);
+          q.w3 = q.w4 = q.w5 = q.a = q.b = q.c = NONE;
+          q.phase = 2;
+          break;
+        }
         q.phase = 9;
         const c = q.c;
         if (keep > 0) {
@@ -297,6 +322,26 @@ function step(cfg: DWaveCfg, q: Seq, x: SeriesCtx, s: Sg, i: number, w: Writer, 
       }
       break;
   }
+  if (q.strict && q.phase === 5) {
+    // Elliott (strict): wave 3 may not be the shortest. With 3 shorter than 1, a wave 5 longer than 3 means the 1-2-3
+    // was a larger wave 1, the old 4 its wave 2, and this advance is wave 3.
+    const l3 = q.w3.p - q.w2.p;
+    if (l3 < q.w1.p - q.o.p && q.w5.p - q.w4.p > l3) {
+      q.w1 = mv(q.w1, q.w3.i, q.w3.p);
+      q.w2 = mv(q.w2, q.w4.i, q.w4.p);
+      q.w3 = q.w5;
+      q.w4 = q.w5 = NONE;
+      q.phase = 3;
+    }
+  }
+}
+
+/** Wave 2 shifts right to (i, lo) and wave 1 to the old wave-3 peak (the highest high since wave 1 began); 3 and 4 drop. */
+function reEvaluate(q: Seq, i: number, lo: number): void {
+  q.w1 = mv(q.w1, q.w3.i, q.w3.p);
+  q.w2 = mv(q.w2, i, lo);
+  q.w3 = q.w4 = NONE;
+  q.phase = 2;
 }
 
 export const dwave: StudyDef<DWaveCfg, DWaveState> = {

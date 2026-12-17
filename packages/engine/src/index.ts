@@ -9,6 +9,7 @@ export * from './registry';
 export { sequential, sequentialSchema, type SequentialCfg } from './studies/demark/sequential';
 export { combo, comboSchema, type ComboCfg } from './studies/demark/combo';
 export { dwave } from './studies/demark/dwave';
+export * from './studies/elliott';
 export { propulsion } from './studies/demark/propulsion';
 export { rangeProjection, rebo, projectFrom } from './studies/demark/range';
 export { demarker1, demarker2, rei, pressure } from './studies/demark/oscillators';

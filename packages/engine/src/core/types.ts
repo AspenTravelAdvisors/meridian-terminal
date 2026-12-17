@@ -190,6 +190,8 @@ export interface Pivot {
   color?: Color;
   /** style group of the path this pivot belongs to (see Marker.group) */
   group?: string;
+  /** first point of a new piece of the path: no leg is drawn into it, and when unlabelled no dot (Elliott subdivisions) */
+  start?: boolean;
 }
 
 export interface Segment {
@@ -205,6 +207,8 @@ export interface Segment {
   extend?: boolean;
   /** where the label sits: past the segment's end (default) or above its start */
   labelAt?: 'start' | 'end';
+  /** append the level's price to the label (projection targets) */
+  price?: boolean;
   /** style group (see Marker.group) */
   group?: string;
 }

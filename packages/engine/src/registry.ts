@@ -2,6 +2,7 @@ import type { AnyStudyDef, Category } from './core/types';
 import { confluence, consensus } from './studies/composite';
 import { forwardCone } from './studies/cone';
 import { cycles } from './studies/cycles';
+import { elliottWave } from './studies/elliott';
 import { decennial, seasonal } from './studies/seasonal';
 import { cycleComposite } from './studies/cycleFit';
 import { exhaustionWindow, exhaustionZone } from './studies/exhaustion';
@@ -97,6 +98,7 @@ export const STUDIES: AnyStudyDef[] = [
   valuation,
   pivotPoints,
   zigzag,
+  elliottWave,
   linreg,
   relativeStrength,
   correlation,
