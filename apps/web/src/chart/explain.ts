@@ -416,7 +416,9 @@ export function explain(h: ChartHit, ctx: ExplainCtx): Explanation {
       title: isZz ? 'ZigZag swing point' : `Wave ${h.text}`,
       meaning: isZz
         ? 'A swing high or low that reversed by at least the deviation %. The newest leg stays provisional until price reverses enough.'
-        : 'A wave pivot from the mechanical wave count. Filled dots are locked; hollow ones can still shift as price develops.',
+        : cfg.id === 'elliott-wave'
+          ? 'The end of a wave in the Elliott count. Roman numerals (I, II…) are the largest waves, (1), (2)… the middle size and i, ii… the smallest; each larger wave is split into five (with the trend) or three (a correction). Filled dots are locked; hollow ones can still shift as price develops.'
+          : 'A wave pivot from the mechanical wave count. Filled dots are locked; hollow ones can still shift as price develops.',
     };
   }
   if (h.kind === 'segment') {
@@ -425,6 +427,10 @@ export function explain(h: ChartHit, ctx: ExplainCtx): Explanation {
         ? `${h.text === 'Demand' ? 'Demand line: joins the latest point low to an earlier, lower one. A close below it is a breakdown.' : 'Supply line: joins the latest point high to an earlier, higher one. A close above it is a breakout.'}`
         : cfg.id === 'td-dwave'
           ? 'Fibonacci guide for the wave count: an ideal retracement or projection target.'
+          : cfg.id === 'elliott-wave'
+            ? h.text?.includes('invalid')
+              ? 'Invalidation: if price goes past this level, the wave named here cannot be what the count says, and the count re-labels.'
+              : 'Elliott projection: a usual Fibonacci target for the end of the wave named here. A percentage is a retracement of the wave before; “×” repeats an earlier wave’s length.'
           : cfg.id === 'meridian-zone'
             ? 'Current exhaustion zone: the band where the most support (buy zone) or resistance (sell zone) levels cluster, drawn from the bar it formed. The number is how many levels are in it; the Data Window and status card list them.'
             : cfg.id === 'meridian-cone'

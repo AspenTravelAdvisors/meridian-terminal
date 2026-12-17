@@ -84,6 +84,12 @@ describe('pathLegs (D-Wave legs shared by up and down sequences)', () => {
     const legs = pathLegs({ color: 'red', points: [pt(1, 10, '0'), pt(2, 20, '1'), pt(3, 15, '0'), pt(4, 30, '1')] }, (i) => (i === 2 ? null : i), xy.y);
     expect(legs.map((l) => l.key)).toEqual(['3|15|4|30']);
   });
+  it('breaks the path at an Elliott subdivision start point, even where it repeats the previous piece’s end', () => {
+    // wave (1)'s five ends at 30 on bar 4; wave (2)'s three starts again from that pivot
+    const start = { ...pt(4, 30, ''), start: true };
+    const legs = pathLegs({ color: 'red', points: [{ ...pt(0, 10, ''), start: true }, pt(2, 20, '1'), pt(4, 30, '5'), start, pt(6, 25, 'A')] }, xy.x, xy.y);
+    expect(legs.map((l) => l.key)).toEqual(['0|10|2|20', '2|20|4|30', '4|30|6|25']);
+  });
 });
 
 describe('pivotFont', () => {

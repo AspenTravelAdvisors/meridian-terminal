@@ -504,10 +504,13 @@ export interface GeoSegment {
   width?: number;
   label?: string;
   labelAt?: 'start' | 'end';
+  /** append the level's price to the label (Elliott projection targets) */
+  price?: boolean;
   src?: string;
 }
 export interface PivotPath {
-  points: { i: number; price: number; label: string; locked: boolean; first?: { i: number; price: number } }[];
+  /** `start`: first point of a new piece of the path (no leg drawn into it; no dot when unlabelled) */
+  points: { i: number; price: number; label: string; locked: boolean; first?: { i: number; price: number }; start?: boolean }[];
   color: string;
   /** line width (default 1.5) and label font size (default 11) from the Style tab */
   width?: number;
@@ -534,7 +537,7 @@ export function pathLegs(p: PivotPath, xOf: (i: number) => number | null, yOf: (
     const x = xOf(pt.i);
     const y = yOf(pt.price);
     if (x === null || y === null) return;
-    if (k > 0 && pt.label === '0') prev = null;
+    if (k > 0 && (pt.label === '0' || pt.start)) prev = null;
     if (prev) {
       const [u, v] = prev.i <= pt.i ? [prev, pt] : [pt, prev];
       out.push({ x1: prev.x, y1: prev.y, x2: x, y2: y, key: `${u.i}|${u.price}|${v.i}|${v.price}` });
@@ -855,21 +858,22 @@ export class LevelsPrimitive extends BasePrimitive {
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
-      if (s.label && s.labelAt === 'start') {
+      const text = s.label && s.price ? `${s.label} · ${this.fmt(s.p2)}` : s.label;
+      if (text && s.labelAt === 'start') {
         // above the segment's start; when that would reach the level tags at the right edge (about 60 px), to the left
         // of the start instead; below the line when another label already sits above it
         const start = Math.min(x1, x2);
-        const fits = start + 4 + ctx.measureText(s.label).width <= w - 60;
+        const fits = start + 4 + ctx.measureText(text).width <= w - 60;
         const lx = fits ? start + 4 : start - 6;
         const align = fits ? 'left' : 'right';
-        if (!label(s.label, s.color, lx, y1 - 4, align)) label(s.label, s.color, lx, y1 + 12, align);
+        if (!label(text, s.color, lx, y1 - 4, align)) label(text, s.color, lx, y1 + 12, align);
       }
-      else if (s.label) {
-        if (x2 + 40 < w) label(s.label, s.color, x2 + 3, y2 - 3, 'left');
+      else if (text) {
+        if (x2 + 40 < w) label(text, s.color, x2 + 3, y2 - 3, 'left');
         else {
           // the line runs off the right edge: label it where it meets the price scale
           const ye = y1 + ((w - x1) / (x2 - x1 || 1)) * (y2 - y1);
-          label(s.label, s.color, w - 4, ye - 4, 'right');
+          label(text, s.color, w - 4, ye - 4, 'right');
         }
       }
     }
@@ -1056,6 +1060,8 @@ export class LevelsPrimitive extends BasePrimitive {
       p.points.forEach((pt, k) => {
         // off-screen pivots still anchor their path's line but need no label (completed sequences pile up on long histories)
         if (!vr || pt.i < vr.from - 2 || pt.i > vr.to + 2) return;
+        // an unlabelled start point only begins a new piece of the path (it repeats the larger wave's pivot)
+        if (pt.start && !pt.label) return;
         const x = this.x(pt.i);
         const y = this.y(pt.price);
         if (x === null || y === null) return;
