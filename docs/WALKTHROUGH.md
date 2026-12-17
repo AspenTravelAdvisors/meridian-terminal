@@ -508,6 +508,7 @@ breaking a rule. For the wave still forming at each degree, dotted **projections
 (for example wave 3 at 1, 1.618 and 2.618 × wave 1, or wave 4 at 23.6–50 % of wave 3), with their prices. A dashed
 **invalidation** line marks where that count would be proven wrong. The status chip reads the position from largest to
 smallest, e.g. `EW III › (3) › iii`. Labels, ladders and ratio sets are all inputs. Rules are in `INDICATORS.md` §16.
+Screenshots on the simulated series: [light](screenshots/elliott-demo-light.png), [dark](screenshots/elliott-demo-dark.png).
 
 How they complement the DeMark-style set: use a **trend filter** (200-period MA, Supertrend, ADX, or the Ichimoku cloud) to
 decide *which direction of exhaustion matters*. Use **volatility** (ATR, Bollinger width) to size stops. Use **volume** (OBV,
